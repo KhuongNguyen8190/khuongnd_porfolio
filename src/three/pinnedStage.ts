@@ -1,7 +1,7 @@
 import {
   ACESFilmicToneMapping,
   MathUtils,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   type PerspectiveCamera,
   type Scene,
   SRGBColorSpace,
@@ -65,7 +65,8 @@ export function getSharedWebGLRenderer(): WebGLRenderer | null {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.enabled = typeof window !== 'undefined' ? window.innerWidth >= 768 : true;
+  renderer.shadowMap.type = PCFShadowMap;
 
   offscreenCanvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
@@ -110,7 +111,7 @@ export function compileStageOnSharedRenderer(
   camera: PerspectiveCamera,
   toneMapping: ToneMapping,
   toneMappingExposure: number,
-  shadowsEnabled: boolean,
+  _shadowsEnabled: boolean,
 ): void {
   const renderer = getSharedWebGLRenderer();
   if (!renderer || sharedContextLost) return;
@@ -120,11 +121,6 @@ export function compileStageOnSharedRenderer(
     renderer.toneMapping = toneMapping;
   }
   renderer.toneMappingExposure = toneMappingExposure;
-  if (renderer.shadowMap.enabled !== shadowsEnabled) {
-    renderer.shadowMap.enabled = shadowsEnabled;
-    renderer.shadowMap.needsUpdate = true;
-  }
-  renderer.shadowMap.type = PCFSoftShadowMap;
 
   try {
     renderer.compile(scene, camera);
@@ -156,7 +152,6 @@ export function renderSharedStageFrame({
   dpr,
   toneMapping,
   toneMappingExposure,
-  shadowsEnabled,
 }: SharedStageBlitParams): void {
   const renderer = getSharedWebGLRenderer();
   if (!renderer || !sharedCanvas || sharedContextLost) return;
@@ -177,11 +172,6 @@ export function renderSharedStageFrame({
     renderer.toneMapping = toneMapping;
   }
   renderer.toneMappingExposure = toneMappingExposure;
-  if (renderer.shadowMap.enabled !== shadowsEnabled) {
-    renderer.shadowMap.enabled = shadowsEnabled;
-    renderer.shadowMap.needsUpdate = true;
-  }
-  renderer.shadowMap.type = PCFSoftShadowMap;
 
   renderer.render(scene, camera);
 
@@ -264,8 +254,6 @@ export function mountPinnedStage({
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  renderer.shadowMap.enabled = stageShadowsEnabled;
-  renderer.shadowMap.type = PCFSoftShadowMap;
 
   const stage = create({ renderer, isMobile });
   const stageToneMapping = renderer.toneMapping;

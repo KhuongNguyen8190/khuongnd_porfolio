@@ -1,21 +1,20 @@
 # Nguyen Duy Khuong — 3D Interactive Engineering Portfolio
 
-An interactive, scroll-scrubbed 3D portfolio for **Nguyen Duy Khuong (`@KhuongNguyen8190`)**, Full-Stack & DevOps Engineer. Built around a six-act continuous video-like architectural timeline combining a single shared Three.js / WebGL renderer, editorial typography, live TikTok creator integration (`@khng.ndk`), full Vietnamese / English (`VI` / `EN`) internationalization, and production-grade Core Web Vitals engineering.
+An interactive, scroll-scrubbed 3D portfolio for **Nguyen Duy Khuong (`@KhuongNguyen8190`)**, Full-Stack & DevOps Engineer. Built around a five-act continuous video-like architectural timeline combining a single shared Three.js / WebGL renderer, editorial typography, full Vietnamese / English (`VI` / `EN`) internationalization, and production-grade Core Web Vitals engineering.
 
 > **Identity:** Nguyen Duy Khuong · Full-Stack & DevOps Engineer (Thu Duc City, HCMC)  
-> **GitHub:** [github.com/KhuongNguyen8190](https://github.com/KhuongNguyen8190) · **TikTok:** [@khng.ndk](https://www.tiktok.com/@khng.ndk) · **Email:** `ngkhg8190@gmail.com`
+> **GitHub:** [github.com/KhuongNguyen8190](https://github.com/KhuongNguyen8190) · **Email:** `ngkhg8190@gmail.com`
 
 ---
 
 ## Key Highlights
 
-- **Unbroken 6-Act Continuous 3D Film Timeline (Single Shared WebGL Context)**
-  - Six seamlessly overlapping acts (`#prologue`, `#battleground`, `#skills`, `#projects`, `#demos`, `#contact`) driven by one continuous `0% → 100%` damped scroll timeline (`src/App.tsx`) with zero discrete slide locks, zero white flashes, and a single shared `WebGLRenderer` (`src/three/pinnedStage.ts`).
-  - Full upfront 3D asset preloader (`BootPreloader.tsx` + `preloadAll3DAssets`) with real-time progress indicator before unlocking entry so every chapter appears instantaneously on scroll.
+- **Unbroken 5-Act Continuous 3D Film Timeline (Single Shared WebGL Context)**
+  - Five seamlessly overlapping acts (`#prologue`, `#battleground`, `#skills`, `#projects`, `#contact`) driven by one continuous `0% → 100%` damped scroll timeline (`src/App.tsx`) with zero discrete slide locks, zero white flashes, and a single shared `WebGLRenderer` (`src/three/pinnedStage.ts`).
+  - Full upfront 3D asset & Hero Ferrari SF90 pre-mount/GPU warm-up (`BootPreloader.tsx` + `preloadAll3DAssets`) with real-time progress indicator before unlocking entry so the 3D car and every chapter appear instantaneously on frame 0.
   - Custom Three.js scenes featuring Draco-compressed `.glb` assets (`office_hq.glb`, `noc_workstation.glb`, `rocket_launch.glb`, `airliner.glb`, `ferrari_sf90_clean.glb`, `chess_set_opt.glb`, `lounge_interior.glb`, `sofa_set.glb`) paired with procedural shaders, ACES Filmic tone mapping, and pointer parallax.
-- **AI Coding & Agentic Engineering + Live TikTok `@khng.ndk` Channel Feed**
+- **AI Coding & Agentic Engineering Spotlight**
   - Highlights practical AI-assisted engineering workflows (Claude, Cursor, Gemini Multi-Agent codebase architecture, automated E2E QA, and `-95%` MTTR incident RCA).
-  - Dedicated Act 05 (`src/components/ChapterDemos.tsx`) lazily hydrating TikTok's official Creator Embed (`@khng.ndk`) to display real latest videos directly from [tiktok.com/@khng.ndk](https://www.tiktok.com/@khng.ndk), plus optional pinned video support in `src/data/tiktokVideos.ts`.
 - **Bespoke Editorial UI & Zero-Re-Render Motion Choreography**
   - Gallery-grade architectural aesthetic with high-contrast display typography, crisp 1px hairlines, and GPU-composited (`transform` / `opacity` / `clip-path`) transitions.
   - Zero-React-re-render DOM choreography (`src/three/textChoreography.ts`) synchronized directly to scroll progress, with full `prefers-reduced-motion` support via `MotionConfig`.
@@ -69,14 +68,13 @@ portfolio/
 │   ├── draco/gltf/                   # Self-hosted Draco WASM/JS geometry decoders
 │   └── images/                       # Profile avatar & NOC visual assets
 ├── src/
-│   ├── App.tsx                       # 6-act continuous film timeline & 120fps rAF scrubber
+│   ├── App.tsx                       # 5-act continuous film timeline & 120fps rAF scrubber
 │   ├── index.css                     # Editorial design tokens, typography & surface rules
 │   ├── components/                   # Chapter views, Navbar, BootPreloader, Modals, WebGL stages
 │   ├── context/PreferencesContext.tsx # Bilingual VI/EN state & theme/lens preferences
 │   ├── data/
 │   │   ├── cvData.ts                 # Profile, metrics, ALI Tech experience, skills, education
-│   │   ├── githubProjects.ts         # Featured full-stack projects, repos & SD-WAN capstone
-│   │   └── tiktokVideos.ts           # Official @khng.ndk TikTok channel & pinned video config
+│   │   └── githubProjects.ts         # Featured full-stack projects, repos & SD-WAN capstone
 │   ├── hooks/useGitHubRepos.ts       # Live GitHub API sync with fallback resilience
 │   ├── i18n/translations.ts          # Structured VI / EN copy dictionary
 │   ├── three/

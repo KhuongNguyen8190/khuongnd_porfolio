@@ -734,9 +734,30 @@ export function createBugattiHighwayScene(
       } catch {
         // Ignore if context is not yet sized
       }
+
+      // Wait 2 frames so pinnedStage blits the fully loaded Ferrari onto Hero's 2D canvas before unlocking Start
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (isDisposed) return;
+            (window as Window & { __HERO_CAR_READY__?: boolean }).__HERO_CAR_READY__ = true;
+            window.dispatchEvent(new CustomEvent('portfolio:hero-car-ready'));
+          });
+        });
+      }
     })
     .catch((err) => {
       console.warn('Ferrari GLB load warning:', err);
+      // Wait 2 frames so pinnedStage blits the fully loaded Ferrari onto Hero's 2D canvas before unlocking Start
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (isDisposed) return;
+            (window as Window & { __HERO_CAR_READY__?: boolean }).__HERO_CAR_READY__ = true;
+            window.dispatchEvent(new CustomEvent('portfolio:hero-car-ready'));
+          });
+        });
+      }
     });
 
   /* ---------- 7. Aerodynamic High-Speed Streaks ---------- */

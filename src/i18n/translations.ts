@@ -21,7 +21,6 @@ export interface Translations {
     skills: string;
     battleground: string;
     projects: string;
-    demos: string;
     contact: string;
     primaryAriaLabel: string;
     mobileAriaLabel: string;
@@ -220,7 +219,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       skills: 'Skills & AI',
       battleground: 'Experience',
       projects: 'Projects',
-      demos: 'TikTok',
       contact: 'Contact',
       primaryAriaLabel: 'Primary chapter navigation',
       mobileAriaLabel: 'Mobile chapter navigation',
@@ -255,7 +253,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       scrollHint: 'Scroll to explore',
     },
     origin: {
-      chapterNum: '06',
+      chapterNum: '05',
       title: 'Education, Credentials & Mindset',
       subtitle:
         'Hands-on software engineering paired with ongoing Computer Science studies and calm decision-making under pressure.',
@@ -355,8 +353,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       remediationHeading: 'Recommended Remediation',
     },
     footer: {
-      chapterNum: '06',
-      chapterEyebrow: '06 · EDUCATION & CONTACT',
+      chapterNum: '05',
+      chapterEyebrow: '05 · EDUCATION & CONTACT',
       title: 'Education & Contact',
       subtitle: 'Open for Full-Stack, DevOps & AI engineering roles or freelance collaboration.',
       availability: 'Open to Collaborate · HCMC & Remote',
@@ -420,7 +418,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       skills: 'Kỹ năng & AI',
       battleground: 'Kinh nghiệm',
       projects: 'Dự án',
-      demos: 'TikTok',
       contact: 'Liên hệ',
       primaryAriaLabel: 'Điều hướng chương chính',
       mobileAriaLabel: 'Điều hướng chương trên di động',
@@ -455,7 +452,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       scrollHint: 'Cuộn để khám phá',
     },
     origin: {
-      chapterNum: '06',
+      chapterNum: '05',
       title: 'Học Vấn, Chứng Chỉ & Tư Duy',
       subtitle:
         'Kết hợp kỹ nghệ phần mềm thực tế, liên thông đại học CNTT và tư duy giải quyết vấn đề điềm tĩnh.',
@@ -555,8 +552,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       remediationHeading: 'Phương Án Khắc Phục Đề Xuất',
     },
     footer: {
-      chapterNum: '06',
-      chapterEyebrow: '06 · HỌC VẤN & LIÊN HỆ',
+      chapterNum: '05',
+      chapterEyebrow: '05 · HỌC VẤN & LIÊN HỆ',
       title: 'Học Vấn & Liên Hệ',
       subtitle: 'Sẵn sàng cho vị trí kỹ sư Full-Stack, DevOps, AI hoặc hợp tác dự án freelance.',
       availability: 'Sẵn sàng hợp tác · TP.HCM & Làm việc từ xa',

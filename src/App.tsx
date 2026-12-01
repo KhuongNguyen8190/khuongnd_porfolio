@@ -16,14 +16,12 @@ const loadHeroSection = () => import('./components/HeroSection');
 const loadChapterBattleground = () => import('./components/ChapterBattleground');
 const loadChapterSkills = () => import('./components/ChapterSkills');
 const loadChapterArsenal = () => import('./components/ChapterArsenal');
-const loadChapterDemos = () => import('./components/ChapterDemos');
 const loadFooterSection = () => import('./components/FooterSection');
 
 const HeroSection = lazy(loadHeroSection);
 const ChapterBattleground = lazy(loadChapterBattleground);
 const ChapterSkills = lazy(loadChapterSkills);
 const ChapterArsenal = lazy(loadChapterArsenal);
-const ChapterDemos = lazy(loadChapterDemos);
 const FooterSection = lazy(loadFooterSection);
 
 const CHAPTER_CHUNK_LOADERS = [
@@ -31,7 +29,6 @@ const CHAPTER_CHUNK_LOADERS = [
   loadChapterBattleground,
   loadChapterSkills,
   loadChapterArsenal,
-  loadChapterDemos,
   loadFooterSection,
 ] as const;
 
@@ -63,8 +60,9 @@ function prefetchAllChapterChunks(): void {
  *   animating in 3D, guaranteeing 100% solid pixel coverage with zero bleed-through dip.
  */
 const TOTAL_WHEEL_SPAN = 14500;
-const OVERLAP = 0.045;
+const OVERLAP = 0.028;
 const WAKE_MARGIN = 0.006;
+const SOLO_PROGRESS_START = 0.03;
 const SOLO_PROGRESS_END = 0.96;
 
 interface ActTimeline {
@@ -76,12 +74,11 @@ interface ActTimeline {
 }
 
 const ACTS: readonly ActTimeline[] = [
-  { id: 'prologue', start: 0.0, end: 0.195, navAt: 0.0, fallbackBg: '#111113' },
-  { id: 'battleground', start: 0.15, end: 0.34, navAt: 0.238, fallbackBg: '#0F1926' },
-  { id: 'skills', start: 0.295, end: 0.525, navAt: 0.34, fallbackBg: '#0D1321' },
-  { id: 'projects', start: 0.48, end: 0.695, navAt: 0.525, fallbackBg: '#101528' },
-  { id: 'demos', start: 0.65, end: 0.855, navAt: 0.695, fallbackBg: '#0D1015' },
-  { id: 'contact', start: 0.81, end: 1.0, navAt: 0.985, fallbackBg: '#E5DDD0' },
+  { id: 'prologue', start: 0.0, end: 0.228, navAt: 0.0, fallbackBg: '#111113' },
+  { id: 'battleground', start: 0.2, end: 0.428, navAt: 0.23, fallbackBg: '#0F1926' },
+  { id: 'skills', start: 0.4, end: 0.658, navAt: 0.43, fallbackBg: '#0D1321' },
+  { id: 'projects', start: 0.63, end: 0.858, navAt: 0.66, fallbackBg: '#101528' },
+  { id: 'contact', start: 0.83, end: 1.0, navAt: 0.86, fallbackBg: '#E5DDD0' },
 ];
 
 const CHAPTER_TO_ACT: Record<ChapterId, number> = {
@@ -89,8 +86,7 @@ const CHAPTER_TO_ACT: Record<ChapterId, number> = {
   battleground: 1,
   skills: 2,
   projects: 3,
-  demos: 4,
-  contact: 5,
+  contact: 4,
 };
 
 function isChapterId(value: string): value is ChapterId {
@@ -109,27 +105,35 @@ function resolveDominantAct(g: number): number {
 
 /**
  * Maps global timeline `g ∈ [0, 1]` to local act progress `[0, 1]`.
- * Acts `0..4` reach `SOLO_PROGRESS_END` (`0.96`) right as the next act begins fading in,
- * then continue gliding `0.96 -> 1.00` during the cross-dissolve so every UI beat inside
- * every chapter completes at 100% solid opacity while 3D motion never pauses.
+ * - During fade-in (`[act.start, act.start + OVERLAP]` for acts `i > 0`), local progress glides
+ *   gently `0.00 -> SOLO_PROGRESS_START` (`0.03`) so the opening 3D establishing shot (e.g. the
+ *   full NOC Desktop Workstation) is 100% visible at full opacity BEFORE camera zoom begins.
+ * - Across full solid solo visibility (`[soloStart, soloEnd]`), local progress sweeps
+ *   `SOLO_PROGRESS_START -> SOLO_PROGRESS_END` (`0.03 -> 0.96`).
+ * - During fade-out under the next act (`[soloEnd, act.end]`), local progress glides `0.96 -> 1.00`.
  */
 function computeActLocalProgress(actIndex: number, g: number): number {
   const act = ACTS[actIndex];
   if (!act) return 0;
 
+  const hasFadeIn = actIndex > 0;
   const nextAct = actIndex < ACTS.length - 1 ? ACTS[actIndex + 1] : undefined;
-  if (!nextAct) {
-    return clamp01((g - act.start) / Math.max(0.0001, act.end - act.start));
-  }
 
-  const soloEnd = nextAct.start;
-  if (g <= soloEnd) {
-    return clamp01((g - act.start) / Math.max(0.0001, soloEnd - act.start)) * SOLO_PROGRESS_END;
+  const soloStart = hasFadeIn ? act.start + OVERLAP : act.start;
+  const soloEnd = nextAct ? nextAct.start : act.end;
+  const pStart = hasFadeIn ? SOLO_PROGRESS_START : 0;
+  const pEnd = nextAct ? SOLO_PROGRESS_END : 1;
+
+  if (hasFadeIn && g <= soloStart) {
+    return clamp01((g - act.start) / Math.max(0.0001, soloStart - act.start)) * pStart;
   }
-  return (
-    SOLO_PROGRESS_END +
-    clamp01((g - soloEnd) / Math.max(0.0001, act.end - soloEnd)) * (1 - SOLO_PROGRESS_END)
-  );
+  if (!nextAct || g <= soloEnd) {
+    return (
+      pStart +
+      clamp01((g - soloStart) / Math.max(0.0001, soloEnd - soloStart)) * (pEnd - pStart)
+    );
+  }
+  return pEnd + clamp01((g - soloEnd) / Math.max(0.0001, act.end - soloEnd)) * (1 - pEnd);
 }
 
 function computeGlobalFromActLocal(actIndex: number, localProgress: number): number {
@@ -137,17 +141,24 @@ function computeGlobalFromActLocal(actIndex: number, localProgress: number): num
   if (!act) return 0;
   const cp = clamp01(localProgress);
 
+  const hasFadeIn = actIndex > 0;
   const nextAct = actIndex < ACTS.length - 1 ? ACTS[actIndex + 1] : undefined;
-  if (!nextAct) {
-    return clamp01(act.start + cp * (act.end - act.start));
-  }
 
-  const soloEnd = nextAct.start;
-  if (cp <= SOLO_PROGRESS_END) {
-    return clamp01(act.start + (cp / SOLO_PROGRESS_END) * (soloEnd - act.start));
+  const soloStart = hasFadeIn ? act.start + OVERLAP : act.start;
+  const soloEnd = nextAct ? nextAct.start : act.end;
+  const pStart = hasFadeIn ? SOLO_PROGRESS_START : 0;
+  const pEnd = nextAct ? SOLO_PROGRESS_END : 1;
+
+  if (hasFadeIn && cp <= pStart) {
+    return clamp01(act.start + (cp / Math.max(0.0001, pStart)) * (soloStart - act.start));
+  }
+  if (!nextAct || cp <= pEnd) {
+    return clamp01(
+      soloStart + ((cp - pStart) / Math.max(0.0001, pEnd - pStart)) * (soloEnd - soloStart),
+    );
   }
   return clamp01(
-    soloEnd + ((cp - SOLO_PROGRESS_END) / (1 - SOLO_PROGRESS_END)) * (act.end - soloEnd),
+    soloEnd + ((cp - pEnd) / Math.max(0.0001, 1 - pEnd)) * (act.end - soloEnd),
   );
 }
 
@@ -179,6 +190,7 @@ function PortfolioShell() {
   const initialDominant = useMemo(() => resolveDominantAct(initialGlobal), [initialGlobal]);
 
   const [preloaderDone, setPreloaderDone] = useState(false);
+  const [stagesReadyToMount, setStagesReadyToMount] = useState(false);
   const [activeSlide, setActiveSlide] = useState<number>(initialDominant);
 
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -602,7 +614,6 @@ function PortfolioShell() {
       <ChapterBattleground key="battleground" />,
       <ChapterSkills key="skills" />,
       <ChapterArsenal key="projects" />,
-      <ChapterDemos key="demos" />,
       <FooterSection key="contact" />,
     ],
     [preloaderDone],
@@ -618,6 +629,7 @@ function PortfolioShell() {
         done={preloaderDone}
         onComplete={() => setPreloaderDone(true)}
         onPreloadReady={handlePreloadReady}
+        onAssetsPreloaded={() => setStagesReadyToMount(true)}
       />
 
       <Navbar activeSection={activeSection} onNavigate={navigateToChapter} />
@@ -676,7 +688,7 @@ function PortfolioShell() {
               }}
               className="slide-stage-host fixed inset-0 h-dvh w-full overflow-hidden will-change-[opacity]"
             >
-              {preloaderDone ? <Suspense fallback={null}>{node}</Suspense> : null}
+              {stagesReadyToMount || preloaderDone ? <Suspense fallback={null}>{node}</Suspense> : null}
             </div>
           );
         })}

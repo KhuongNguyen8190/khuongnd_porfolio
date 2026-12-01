@@ -88,20 +88,6 @@ const SHOWCASE_SLIDES = PORTFOLIO_PROJECTS.filter((project) => Boolean(project.l
 const AVATAR_LOCAL_SRC = '/images/avatar.jpg';
 const AVATAR_GITHUB_FALLBACK = 'https://avatars.githubusercontent.com/u/143570794?v=4';
 
-function TikTokGlyph({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-      className={className}
-    >
-      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
-    </svg>
-  );
-}
-
 export interface HeroSectionProps {
   preloaderDone?: boolean;
 }
@@ -546,27 +532,10 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
               />
             </a>
             <a
-              href="#demos"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[4px] border border-[#0F766E]/40 bg-white/95 px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.06em] text-[#0A4F4A] uppercase transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-[#F7F6F2]"
-            >
-              <Play className="size-3 shrink-0" aria-hidden="true" />
-              <span>{t.nav.demos}</span>
-            </a>
-            <a
               href="#contact"
               className="inline-flex min-h-9 items-center gap-1.5 rounded-[4px] border border-[#111113]/25 bg-white/95 px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.06em] text-[#111113] uppercase transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0A4F4A]"
             >
               <span>{t.hero.contactCta}</span>
-            </a>
-            <a
-              href={PROFILE.tiktokUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`TikTok ${PROFILE.tiktokHandle}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[4px] border border-[#111113]/22 bg-white/95 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#111113] transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0A4F4A]"
-            >
-              <TikTokGlyph className="size-3.5 shrink-0 text-[#0F766E]" />
-              <span>{PROFILE.tiktokHandle}</span>
             </a>
           </div>
         </div>

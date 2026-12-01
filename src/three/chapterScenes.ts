@@ -37,7 +37,6 @@ const CHAPTER_PALETTES: Record<ChapterId, ChapterPalette> = {
   battleground: { primary: STUDIO_COLORS.cobalt, secondary: STUDIO_COLORS.emerald },
   skills: { primary: STUDIO_COLORS.violet, secondary: STUDIO_COLORS.emerald },
   projects: { primary: STUDIO_COLORS.amber, secondary: STUDIO_COLORS.cobalt },
-  demos: { primary: STUDIO_COLORS.teal, secondary: STUDIO_COLORS.amber },
   contact: { primary: STUDIO_COLORS.teal, secondary: STUDIO_COLORS.emerald },
 };
 

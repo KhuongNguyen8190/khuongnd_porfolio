@@ -728,10 +728,10 @@ export function createDesktopZoomScene(
   let lastScreenDraw = -1;
 
   const update = ({ progress, elapsed }: PinnedStageFrame) => {
-    /* Camera choreography: zoom all the way into full monitor screen by progress = 0.34 */
-    const travel = easeInOutCubic(range01(progress, 0.04, 0.34));
-    const aim = smootherstep(range01(progress, 0.04, 0.3));
-    const settle = range01(progress, 0.34, 0.48);
+    /* Hold full 3D Desktop Workstation establishing shot across [0.00..0.10], then glide into screen [0.10..0.38] */
+    const travel = easeInOutCubic(range01(progress, 0.10, 0.38));
+    const aim = smootherstep(range01(progress, 0.10, 0.34));
+    const settle = range01(progress, 0.38, 0.50);
 
     curve.getPointAt(travel, camPos);
     if (settle > 0) {

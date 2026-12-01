@@ -7,7 +7,6 @@ export type ChapterId =
   | 'battleground'
   | 'skills'
   | 'projects'
-  | 'demos'
   | 'contact';
 
 export type SectionId = ChapterId;
@@ -17,8 +16,7 @@ export const SECTION_IDS: readonly ChapterId[] = [
   'battleground',  // Ch2: ALI Technology JSC Production Experience
   'skills',        // Ch3: Engineering Stack, DevOps & AI Integration
   'projects',      // Ch4: Featured Full-Stack Projects & SD-WAN Capstone
-  'demos',         // Ch5: Product Video Demos & TikTok (@khng.ndk)
-  'contact',       // Ch6: Education, Credentials & Contact
+  'contact',       // Ch5: Education, Credentials & Contact
 ];
 
 export type ExtraSceneId =
@@ -211,8 +209,6 @@ export interface ProfileData {
   phone: string;
   email: string;
   githubUrl: string;
-  tiktokUrl: string;
-  tiktokHandle: string;
   address: LocalizedText;
   availabilityBadge: LocalizedText;
   roleTitles: Record<RoleLens, LocalizedText>;

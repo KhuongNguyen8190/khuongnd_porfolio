@@ -19,8 +19,6 @@ export const PROFILE: ProfileData = {
   phone: '0587792049',
   email: 'ngkhg8190@gmail.com',
   githubUrl: 'https://github.com/KhuongNguyen8190',
-  tiktokUrl: 'https://www.tiktok.com/@khng.ndk',
-  tiktokHandle: '@khng.ndk',
   address: {
     en: 'St. 1, Hiep Binh Wd., Thu Duc City, HCMC',
     vi: 'Đường số 1, P. Hiệp Bình, TP. Thủ Đức, TP.HCM',

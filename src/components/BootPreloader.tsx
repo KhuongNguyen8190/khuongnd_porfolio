@@ -9,6 +9,7 @@ export interface BootPreloaderProps {
   done: boolean;
   onComplete: () => void;
   onPreloadReady?: () => void;
+  onAssetsPreloaded?: () => void;
 }
 
 const DOOR_EASE = [0.76, 0, 0.24, 1] as const;
@@ -284,12 +285,22 @@ const DUST_FRAG = /* glsl */ `
   }
 `;
 
-export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloaderProps) {
+export function BootPreloader({
+  done,
+  onComplete,
+  onPreloadReady,
+  onAssetsPreloaded,
+}: BootPreloaderProps) {
   const { pick, t } = usePreferences();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [opening, setOpening] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [allAssetsReady, setAllAssetsReady] = useState(false);
+  const [heroCarReady, setHeroCarReady] = useState(() =>
+    typeof window !== 'undefined'
+      ? Boolean((window as Window & { __HERO_CAR_READY__?: boolean }).__HERO_CAR_READY__)
+      : false,
+  );
   const [loadPercent, setLoadPercent] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -298,10 +309,15 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
   const pointerRef = useRef({ x: 0, y: 0 });
   const scrollAccumRef = useRef(0);
   const onPreloadReadyRef = useRef(onPreloadReady);
+  const onAssetsPreloadedRef = useRef(onAssetsPreloaded);
 
   useEffect(() => {
     onPreloadReadyRef.current = onPreloadReady;
   }, [onPreloadReady]);
+
+  useEffect(() => {
+    onAssetsPreloadedRef.current = onAssetsPreloaded;
+  }, [onAssetsPreloaded]);
 
   useEffect(() => {
     openingRef.current = opening;
@@ -309,6 +325,28 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       openingStartRef.current = performance.now();
     }
   }, [opening]);
+
+  // Listen for Hero's 3D Ferrari SF90 car mounting & GPU-compiling behind the Start screen
+  useEffect(() => {
+    if (done || prefersReducedMotion || heroCarReady) return undefined;
+    const onHeroCarReady = () => setHeroCarReady(true);
+    window.addEventListener('portfolio:hero-car-ready', onHeroCarReady, { once: true });
+
+    // Once all GLBs are cached in memory, trigger mounting of the 5 acts behind BootPreloader
+    // and set a safe fallback timer so non-#prologue deep links never wait indefinitely.
+    let fallbackTimer: number | null = null;
+    if (allAssetsReady) {
+      onAssetsPreloadedRef.current?.();
+      fallbackTimer = window.setTimeout(() => {
+        setHeroCarReady(true);
+      }, 3500);
+    }
+
+    return () => {
+      window.removeEventListener('portfolio:hero-car-ready', onHeroCarReady);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+    };
+  }, [done, prefersReducedMotion, heroCarReady, allAssetsReady]);
 
   // Immediately preload ALL 3D GLB models & textures across the entire site on entry
   // before unlocking Start / scroll-down navigation.
@@ -322,6 +360,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       if (!cancelled) {
         setLoadPercent(100);
         setAllAssetsReady(true);
+        onAssetsPreloadedRef.current?.();
       }
     }, 25000);
 
@@ -329,7 +368,8 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       .then(({ preloadAll3DAssets }) =>
         preloadAll3DAssets((loaded, total) => {
           if (cancelled) return;
-          const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 100;
+          // Reserve final 5% (95% -> 100%) for mounting & GPU-warming the Ferrari SF90 car scene
+          const pct = total > 0 ? Math.min(95, Math.round((loaded / total) * 95)) : 95;
           setLoadPercent(pct);
         }),
       )
@@ -337,8 +377,8 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       .finally(() => {
         if (!cancelled) {
           window.clearTimeout(safetyTimeout);
-          setLoadPercent(100);
           setAllAssetsReady(true);
+          onAssetsPreloadedRef.current?.();
         }
       });
 
@@ -348,7 +388,9 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
     };
   }, [done]);
 
-  const canEnter = allAssetsReady && (prefersReducedMotion || sceneReady);
+  const canEnter =
+    allAssetsReady && (prefersReducedMotion || (sceneReady && heroCarReady));
+  const displayPercent = canEnter ? 100 : loadPercent;
 
   const triggerStart = useCallback(() => {
     if (!canEnter || openingRef.current || done) return;
@@ -1214,7 +1256,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
                 ) : (
                   <>
                     <span className="tabular-nums">
-                      {t.preloader.preparingButton} {loadPercent}%
+                      {t.preloader.preparingButton} {displayPercent}%
                     </span>
                     <span
                       aria-hidden="true"
@@ -1231,7 +1273,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
                 >
                   <div
                     className="h-full origin-left bg-[#2DD4BF] transition-transform duration-200 ease-out"
-                    style={{ transform: `scaleX(${Math.max(0.06, loadPercent / 100)})` }}
+                    style={{ transform: `scaleX(${Math.max(0.06, displayPercent / 100)})` }}
                   />
                 </div>
               )}
