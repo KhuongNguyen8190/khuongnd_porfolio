@@ -19,6 +19,8 @@ export const PROFILE: ProfileData = {
   phone: '0587792049',
   email: 'ngkhg8190@gmail.com',
   githubUrl: 'https://github.com/KhuongNguyen8190',
+  tiktokUrl: 'https://www.tiktok.com/@khng.ndk',
+  tiktokHandle: '@khng.ndk',
   address: {
     en: 'St. 1, Hiep Binh Wd., Thu Duc City, HCMC',
     vi: 'Đường số 1, P. Hiệp Bình, TP. Thủ Đức, TP.HCM',
@@ -47,8 +49,8 @@ export const PROFILE: ProfileData = {
   },
   summaries: {
     all: {
-      en: 'Full-Stack & DevOps Engineer building production web apps, real-time POS platforms, and automated VietQR checkout flows with React 19, Next.js 16, Spring Boot 4, and Laravel 12 — backed by high-availability Linux infrastructure, CI/CD, and Google Gemini AI integration.',
-      vi: 'Kỹ sư Full-Stack & DevOps xây dựng ứng dụng web, hệ thống POS thời gian thực và thanh toán VietQR tự động với React 19, Next.js 16, Spring Boot 4 và Laravel 12 — kết hợp hạ tầng Linux HA, CI/CD và tích hợp Google Gemini AI.',
+      en: 'Full-Stack & DevOps Engineer building production web apps, real-time POS platforms, and automated VietQR checkout flows with React 19, Next.js 16, Spring Boot 4, and Laravel 12 — accelerated by AI-assisted coding workflows, high-availability Linux infrastructure, CI/CD, and Google Gemini AI automated incident RCA.',
+      vi: 'Kỹ sư Full-Stack & DevOps xây dựng ứng dụng web, hệ thống POS thời gian thực và thanh toán VietQR tự động với React 19, Next.js 16, Spring Boot 4 và Laravel 12 — kết hợp quy trình AI Coding tăng tốc phát triển, hạ tầng Linux HA, CI/CD và tự động truy vết sự cố bằng Google Gemini AI.',
     },
     devops: {
       en: 'Production Linux high-availability architecture using Nginx HA, Keepalived, Ansible automation, GitLab CI/CD, Prometheus, Grafana, ELK Stack, Fail2ban, and Nginx WAF.',
@@ -59,8 +61,8 @@ export const PROFILE: ProfileData = {
       vi: 'Phát triển sản phẩm trọn vẹn từ CSDL PostgreSQL/MySQL, API Spring Boot / Laravel đến giao diện React 19 / Next.js 16 với WebSocket STOMP và thanh toán SePay VietQR.',
     },
     ops: {
-      en: 'Unified observability across Prometheus, Grafana, and ELK Stack paired with Google Gemini AI tooling reducing incident root-cause triage from 30 minutes to under 10 seconds.',
-      vi: 'Giám sát tập trung với Prometheus, Grafana và ELK Stack kết hợp công cụ Google Gemini AI rút ngắn thời gian truy vết sự cố từ 30 phút xuống dưới 10 giây.',
+      en: 'Unified observability across Prometheus, Grafana, and ELK Stack paired with Google Gemini AI & agentic engineering tooling reducing incident root-cause triage from 30 minutes to under 10 seconds.',
+      vi: 'Giám sát tập trung với Prometheus, Grafana và ELK Stack kết hợp Google Gemini AI & quy trình AI Engineering rút ngắn thời gian truy vết sự cố từ 30 phút xuống dưới 10 giây.',
     },
   },
 };
@@ -456,14 +458,14 @@ export const SKILL_GROUPS: SkillGroup[] = [
   {
     id: 'ai-integration',
     track: 'operations',
-    title: { en: 'AI Integration & AIOps', vi: 'Tích Hợp AI & AIOps' },
+    title: { en: 'AI Engineering & AIOps', vi: 'AI Coding & AIOps' },
     summary: {
-      en: 'Applied generative AI for web assistants and automated incident diagnostics.',
-      vi: 'Ứng dụng AI tạo sinh cho trợ lý web và tự động phân tích nguyên nhân sự cố.',
+      en: 'AI-assisted coding workflows, multi-agent engineering, and automated incident root-cause diagnostics.',
+      vi: 'Quy trình AI Coding & Multi-Agent tăng tốc phát triển cùng tự động phân tích nguyên nhân sự cố.',
     },
     items: [
       'Google Gemini AI SDK',
-      'Gemini 3.1 Flash-Lite Chatbots',
+      'AI-Assisted Coding & Agents',
       'Autonomous Incident RCA (-95%)',
     ],
   },

@@ -5,18 +5,196 @@ import {
   type PerspectiveCamera,
   type Scene,
   SRGBColorSpace,
+  type ToneMapping,
   WebGLRenderer,
 } from 'three';
 
 /**
- * Shared engine for scroll-scrubbed, sticky full-viewport Three.js transitions.
+ * Shared single-WebGLRenderer engine for continuous scroll-scrubbed Three.js acts.
  *
- * - The section is tall (e.g. 300dvh) and holds a `sticky top-0 h-dvh` canvas.
- * - progress = how far the sticky stage has travelled through its section (0 → 1).
- * - Rendering only runs while the section is near the viewport (IntersectionObserver).
- * - Progress is critically-damped on top of Lenis smoothing for buttery 120fps scrubbing,
- *   and remains fully deterministic so scrolling backwards replays the shot in reverse.
+ * - Maintains ONE lazy offscreen `WebGLRenderer` across the entire application so all
+ *   chapters stay permanently mounted with zero WebGL context creation/destruction or
+ *   shader-compile hitches.
+ * - Each chapter `<canvas>` uses a fast GPU-accelerated 2D context (`alpha: false`) and
+ *   receives a single GPU copy (`ctx2d.drawImage`) whenever its act is active or inside
+ *   a cross-dissolve overlap window (`data-slide-active="1"`).
  */
+
+let sharedCanvas: HTMLCanvasElement | null = null;
+let sharedRenderer: WebGLRenderer | null = null;
+let sharedWidth = 0;
+let sharedHeight = 0;
+let sharedDpr = 0;
+let sharedIsSoftware = false;
+let sharedContextLost = false;
+const contextRestoreListeners = new Set<() => void>();
+
+export function getSharedWebGLRenderer(): WebGLRenderer | null {
+  if (sharedRenderer) {
+    return sharedRenderer;
+  }
+  if (typeof document === 'undefined') {
+    return null;
+  }
+
+  const offscreenCanvas = document.createElement('canvas');
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({
+      canvas: offscreenCanvas,
+      antialias: true,
+      alpha: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+    });
+  } catch {
+    return null;
+  }
+
+  try {
+    const gl = renderer.getContext();
+    const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+    const rendererStr = debugExt
+      ? String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) ?? '')
+      : '';
+    sharedIsSoftware = /swiftshader|llvmpipe|software|microsoft basic render/i.test(rendererStr);
+  } catch {
+    sharedIsSoftware = false;
+  }
+
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+
+  offscreenCanvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    sharedContextLost = true;
+  });
+  offscreenCanvas.addEventListener('webglcontextrestored', () => {
+    sharedContextLost = false;
+    sharedWidth = 0;
+    sharedHeight = 0;
+    sharedDpr = 0;
+    contextRestoreListeners.forEach((listener) => {
+      listener();
+    });
+  });
+
+  sharedCanvas = offscreenCanvas;
+  sharedRenderer = renderer;
+  return sharedRenderer;
+}
+
+export function getSharedStageDpr(isMobile: boolean): number {
+  getSharedWebGLRenderer();
+  if (sharedIsSoftware) {
+    return 1;
+  }
+  return Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
+}
+
+export function subscribeSharedContextRestore(listener: () => void): () => void {
+  contextRestoreListeners.add(listener);
+  return () => {
+    contextRestoreListeners.delete(listener);
+  };
+}
+
+export function isSlideHostActive(slideHost: HTMLElement | null): boolean {
+  return Boolean(slideHost && slideHost.dataset.slideActive === '1');
+}
+
+export function compileStageOnSharedRenderer(
+  scene: Scene,
+  camera: PerspectiveCamera,
+  toneMapping: ToneMapping,
+  toneMappingExposure: number,
+  shadowsEnabled: boolean,
+): void {
+  const renderer = getSharedWebGLRenderer();
+  if (!renderer || sharedContextLost) return;
+
+  renderer.outputColorSpace = SRGBColorSpace;
+  if (renderer.toneMapping !== toneMapping) {
+    renderer.toneMapping = toneMapping;
+  }
+  renderer.toneMappingExposure = toneMappingExposure;
+  if (renderer.shadowMap.enabled !== shadowsEnabled) {
+    renderer.shadowMap.enabled = shadowsEnabled;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  renderer.shadowMap.type = PCFSoftShadowMap;
+
+  try {
+    renderer.compile(scene, camera);
+  } catch {
+    // Non-fatal if scene compiles lazily on first render
+  }
+}
+
+export interface SharedStageBlitParams {
+  ctx2d: CanvasRenderingContext2D;
+  targetCanvas: HTMLCanvasElement;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  width: number;
+  height: number;
+  dpr: number;
+  toneMapping: ToneMapping;
+  toneMappingExposure: number;
+  shadowsEnabled: boolean;
+}
+
+export function renderSharedStageFrame({
+  ctx2d,
+  targetCanvas,
+  scene,
+  camera,
+  width,
+  height,
+  dpr,
+  toneMapping,
+  toneMappingExposure,
+  shadowsEnabled,
+}: SharedStageBlitParams): void {
+  const renderer = getSharedWebGLRenderer();
+  if (!renderer || !sharedCanvas || sharedContextLost) return;
+
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+
+  if (sharedWidth !== safeW || sharedHeight !== safeH || sharedDpr !== dpr) {
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(safeW, safeH, false);
+    sharedWidth = safeW;
+    sharedHeight = safeH;
+    sharedDpr = dpr;
+  }
+
+  renderer.outputColorSpace = SRGBColorSpace;
+  if (renderer.toneMapping !== toneMapping) {
+    renderer.toneMapping = toneMapping;
+  }
+  renderer.toneMappingExposure = toneMappingExposure;
+  if (renderer.shadowMap.enabled !== shadowsEnabled) {
+    renderer.shadowMap.enabled = shadowsEnabled;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  renderer.shadowMap.type = PCFSoftShadowMap;
+
+  renderer.render(scene, camera);
+
+  const srcW = sharedCanvas.width;
+  const srcH = sharedCanvas.height;
+  if (srcW > 0 && srcH > 0) {
+    if (targetCanvas.width !== srcW || targetCanvas.height !== srcH) {
+      targetCanvas.width = srcW;
+      targetCanvas.height = srcH;
+    }
+    ctx2d.drawImage(sharedCanvas, 0, 0, targetCanvas.width, targetCanvas.height);
+  }
+}
 
 export interface PinnedStageFrame {
   /** Smoothed scroll progress (0 → 1). */
@@ -73,49 +251,86 @@ export function mountPinnedStage({
   shadows = false,
   onProgress,
 }: MountPinnedStageOptions): () => void {
-  let renderer: WebGLRenderer;
-  try {
-    renderer = new WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      stencil: false,
-      powerPreference: 'high-performance',
-    });
-  } catch {
-    return () => { };
+  const ctx2d = canvas.getContext('2d', { alpha: false });
+  const renderer = getSharedWebGLRenderer();
+  if (!ctx2d || !renderer) {
+    return () => {};
   }
 
   const isMobile = window.innerWidth < 768;
+  const stageShadowsEnabled = Boolean(shadows && !isMobile);
+
+  // Set baseline defaults before stage.create() so scenes that customize toneMappingExposure keep their exact values
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  if (shadows && !isMobile) {
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
-  }
+  renderer.shadowMap.enabled = stageShadowsEnabled;
+  renderer.shadowMap.type = PCFSoftShadowMap;
 
   const stage = create({ renderer, isMobile });
+  const stageToneMapping = renderer.toneMapping;
+  const stageToneMappingExposure = renderer.toneMappingExposure;
 
   let width = 1;
   let height = 1;
+  let dpr = 1;
+  let stageReady = false;
+  let visible = false;
+
+  const blitCurrentScene = () => {
+    renderSharedStageFrame({
+      ctx2d,
+      targetCanvas: canvas,
+      scene: stage.scene,
+      camera: stage.camera,
+      width,
+      height,
+      dpr,
+      toneMapping: stageToneMapping,
+      toneMappingExposure: stageToneMappingExposure,
+      shadowsEnabled: stageShadowsEnabled,
+    });
+  };
+
   const resize = () => {
-    width = Math.max(1, canvas.clientWidth || window.innerWidth);
-    height = Math.max(1, canvas.clientHeight || window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
-    renderer.setSize(width, height, false);
+    width = Math.max(1, canvas.clientWidth || section.clientWidth || window.innerWidth);
+    height = Math.max(1, canvas.clientHeight || section.clientHeight || window.innerHeight);
+    dpr = getSharedStageDpr(isMobile);
+
+    const pixelW = Math.max(1, Math.floor(width * dpr));
+    const pixelH = Math.max(1, Math.floor(height * dpr));
+    const bufferReset = canvas.width !== pixelW || canvas.height !== pixelH;
+    if (bufferReset) {
+      canvas.width = pixelW;
+      canvas.height = pixelH;
+    }
+
+    if (sharedWidth === 0 || sharedHeight === 0) {
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      sharedWidth = width;
+      sharedHeight = height;
+      sharedDpr = dpr;
+    }
+
     stage.camera.aspect = width / height;
     stage.camera.updateProjectionMatrix();
     stage.resize?.(width, height);
+
+    if (stageReady && bufferReset && !visible) {
+      blitCurrentScene();
+    }
   };
   resize();
 
-  // Warm up initial scene shaders before the first visible animation frame
-  try {
-    renderer.compile(stage.scene, stage.camera);
-  } catch {
-    // Non-fatal if scene compiles lazily on first render
-  }
+  // Pre-warm initial scene shaders against the shared WebGLRenderer
+  compileStageOnSharedRenderer(
+    stage.scene,
+    stage.camera,
+    stageToneMapping,
+    stageToneMappingExposure,
+    stageShadowsEnabled,
+  );
 
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(canvas);
@@ -123,7 +338,6 @@ export function mountPinnedStage({
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let visible = false;
   let rafId = 0;
   let lastTime = 0;
   let elapsed = 0;
@@ -138,6 +352,8 @@ export function mountPinnedStage({
     width,
     height,
   };
+
+  stageReady = true;
 
   const tick = (now: number) => {
     rafId = 0;
@@ -165,7 +381,7 @@ export function mountPinnedStage({
     frame.height = height;
 
     stage.update(frame);
-    renderer.render(stage.scene, stage.camera);
+    blitCurrentScene();
     onProgress?.(smoothed);
 
     rafId = window.requestAnimationFrame(tick);
@@ -182,17 +398,52 @@ export function mountPinnedStage({
   };
 
   const slideHost = section.closest<HTMLElement>('[data-slide-active]');
+  const renderWarmFrame = () => {
+    const raw = computePinnedProgress(section);
+    smoothed = raw;
+    needsSnap = false;
+    frame.progress = smoothed;
+    frame.rawProgress = raw;
+    frame.delta = 1 / 60;
+    frame.elapsed = reducedMotionQuery.matches ? 0 : elapsed;
+    frame.width = width;
+    frame.height = height;
+    stage.update(frame);
+    blitCurrentScene();
+    onProgress?.(smoothed);
+  };
+
   const syncVisibility = (isIntersecting: boolean) => {
-    const nowVisible = slideHost ? slideHost.dataset.slideActive === '1' : isIntersecting;
+    const nowVisible = slideHost ? isSlideHostActive(slideHost) : isIntersecting;
     if (nowVisible && !visible) {
       visible = true;
       needsSnap = true;
+      renderWarmFrame();
       start();
     } else if (!nowVisible && visible) {
       visible = false;
       stop();
     }
   };
+
+  // Pre-render 1 warm-up frame on mount + 1 post-GLB-cache-settle pass so every chapter's 2D canvas has a painted frame ready
+  const warmRafId = window.requestAnimationFrame(() => {
+    if (!visible) {
+      renderWarmFrame();
+    }
+  });
+  const warmPostLoadTimer = window.setTimeout(() => {
+    compileStageOnSharedRenderer(
+      stage.scene,
+      stage.camera,
+      stageToneMapping,
+      stageToneMappingExposure,
+      stageShadowsEnabled,
+    );
+    if (!visible) {
+      renderWarmFrame();
+    }
+  }, 160);
 
   let lastIntersecting = !slideHost;
   const intersection = new IntersectionObserver(
@@ -208,21 +459,30 @@ export function mountPinnedStage({
   const slideObserver =
     slideHost && typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => {
-        syncVisibility(lastIntersecting);
-      })
+          syncVisibility(lastIntersecting);
+        })
       : null;
   if (slideHost && slideObserver) {
     slideObserver.observe(slideHost, { attributes: true, attributeFilter: ['data-slide-active'] });
     syncVisibility(true);
   }
 
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    stop();
-  };
-  const onContextRestored = () => {
-    if (visible && !document.hidden) start();
-  };
+  const unsubscribeRestore = subscribeSharedContextRestore(() => {
+    compileStageOnSharedRenderer(
+      stage.scene,
+      stage.camera,
+      stageToneMapping,
+      stageToneMappingExposure,
+      stageShadowsEnabled,
+    );
+    if (visible && !document.hidden) {
+      renderWarmFrame();
+      start();
+    } else if (!visible) {
+      renderWarmFrame();
+    }
+  });
+
   const onVisibilityChange = () => {
     if (document.hidden) {
       stop();
@@ -230,23 +490,20 @@ export function mountPinnedStage({
       start();
     }
   };
-  canvas.addEventListener('webglcontextlost', onContextLost);
-  canvas.addEventListener('webglcontextrestored', onContextRestored);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   return () => {
+    window.cancelAnimationFrame(warmRafId);
+    window.clearTimeout(warmPostLoadTimer);
     stop();
     visible = false;
+    unsubscribeRestore();
     intersection.disconnect();
     slideObserver?.disconnect();
     resizeObserver?.disconnect();
     window.removeEventListener('resize', resize);
-    canvas.removeEventListener('webglcontextlost', onContextLost);
-    canvas.removeEventListener('webglcontextrestored', onContextRestored);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     stage.dispose();
-    renderer.renderLists.dispose();
-    renderer.dispose();
   };
 }
 

@@ -5,18 +5,25 @@ import { Navbar } from './components/Navbar';
 import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
 import { SECTION_IDS, type ChapterId } from './types/portfolio';
 
-const loadScrollyWebGLCanvas = () => import('./components/ScrollyWebGLCanvas');
+const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+const smootherstep = (t: number): number => {
+  const x = clamp01(t);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+};
+
 const loadHeroSection = () => import('./components/HeroSection');
 const loadChapterBattleground = () => import('./components/ChapterBattleground');
 const loadChapterSkills = () => import('./components/ChapterSkills');
 const loadChapterArsenal = () => import('./components/ChapterArsenal');
+const loadChapterDemos = () => import('./components/ChapterDemos');
 const loadFooterSection = () => import('./components/FooterSection');
 
-const ScrollyWebGLCanvas = lazy(loadScrollyWebGLCanvas);
 const HeroSection = lazy(loadHeroSection);
 const ChapterBattleground = lazy(loadChapterBattleground);
 const ChapterSkills = lazy(loadChapterSkills);
 const ChapterArsenal = lazy(loadChapterArsenal);
+const ChapterDemos = lazy(loadChapterDemos);
 const FooterSection = lazy(loadFooterSection);
 
 const CHAPTER_CHUNK_LOADERS = [
@@ -24,6 +31,7 @@ const CHAPTER_CHUNK_LOADERS = [
   loadChapterBattleground,
   loadChapterSkills,
   loadChapterArsenal,
+  loadChapterDemos,
   loadFooterSection,
 ] as const;
 
@@ -39,96 +47,261 @@ function prefetchChapterChunk(index: number): void {
   });
 }
 
-interface SlideMeta {
-  id: ChapterId;
-  chapter: ChapterId;
-  hasScrub: boolean;
-  wheelSpan: number;
+function prefetchAllChapterChunks(): void {
+  for (let i = 0; i < CHAPTER_CHUNK_LOADERS.length; i += 1) {
+    prefetchChapterChunk(i);
+  }
 }
 
-const SLIDES: SlideMeta[] = [
-  { id: 'prologue', chapter: 'prologue', hasScrub: true, wheelSpan: 2000 },
-  { id: 'battleground', chapter: 'battleground', hasScrub: true, wheelSpan: 1500 },
-  { id: 'skills', chapter: 'skills', hasScrub: true, wheelSpan: 2400 },
-  { id: 'projects', chapter: 'projects', hasScrub: true, wheelSpan: 3100 },
-  { id: 'contact', chapter: 'contact', hasScrub: true, wheelSpan: 1800 },
+/**
+ * Continuous Unbroken Master Video Timeline
+ *
+ * - Single `globalProgress ∈ [0, 1]` scrubbed seamlessly across all 6 acts with zero
+ *   slide stops, zero transition locks, and zero WebGL context creation/destruction.
+ * - Each act `i` sits at `zIndex = 10 + i`. Act `i + 1` fades `0 -> 1` on top of opaque
+ *   Act `i` across `[act_{i+1}.start, act_{i+1}.start + OVERLAP]` while BOTH acts keep
+ *   animating in 3D, guaranteeing 100% solid pixel coverage with zero bleed-through dip.
+ */
+const TOTAL_WHEEL_SPAN = 14500;
+const OVERLAP = 0.045;
+const WAKE_MARGIN = 0.006;
+const SOLO_PROGRESS_END = 0.96;
+
+interface ActTimeline {
+  id: ChapterId;
+  start: number;
+  end: number;
+  navAt: number;
+  fallbackBg: string;
+}
+
+const ACTS: readonly ActTimeline[] = [
+  { id: 'prologue', start: 0.0, end: 0.195, navAt: 0.0, fallbackBg: '#111113' },
+  { id: 'battleground', start: 0.15, end: 0.34, navAt: 0.238, fallbackBg: '#0F1926' },
+  { id: 'skills', start: 0.295, end: 0.525, navAt: 0.34, fallbackBg: '#0D1321' },
+  { id: 'projects', start: 0.48, end: 0.695, navAt: 0.525, fallbackBg: '#101528' },
+  { id: 'demos', start: 0.65, end: 0.855, navAt: 0.695, fallbackBg: '#0D1015' },
+  { id: 'contact', start: 0.81, end: 1.0, navAt: 0.985, fallbackBg: '#E5DDD0' },
 ];
 
-const CHAPTER_TO_SLIDE: Record<ChapterId, number> = {
+const CHAPTER_TO_ACT: Record<ChapterId, number> = {
   prologue: 0,
   battleground: 1,
   skills: 2,
   projects: 3,
-  contact: 4,
+  demos: 4,
+  contact: 5,
 };
 
 function isChapterId(value: string): value is ChapterId {
   return (SECTION_IDS as readonly string[]).includes(value);
 }
 
-function resolveInitialSlide(): number {
-  if (typeof window === 'undefined') return 0;
-  const hashId = window.location.hash.replace(/^#/, '');
-  if (isChapterId(hashId)) {
-    return CHAPTER_TO_SLIDE[hashId];
+function resolveDominantAct(g: number): number {
+  for (let i = ACTS.length - 1; i >= 1; i -= 1) {
+    const act = ACTS[i];
+    if (act && g >= act.start + OVERLAP * 0.5) {
+      return i;
+    }
   }
   return 0;
 }
 
-interface GoToSlideOptions {
-  immediate?: boolean;
-  syncHash?: boolean;
+/**
+ * Maps global timeline `g ∈ [0, 1]` to local act progress `[0, 1]`.
+ * Acts `0..4` reach `SOLO_PROGRESS_END` (`0.96`) right as the next act begins fading in,
+ * then continue gliding `0.96 -> 1.00` during the cross-dissolve so every UI beat inside
+ * every chapter completes at 100% solid opacity while 3D motion never pauses.
+ */
+function computeActLocalProgress(actIndex: number, g: number): number {
+  const act = ACTS[actIndex];
+  if (!act) return 0;
+
+  const nextAct = actIndex < ACTS.length - 1 ? ACTS[actIndex + 1] : undefined;
+  if (!nextAct) {
+    return clamp01((g - act.start) / Math.max(0.0001, act.end - act.start));
+  }
+
+  const soloEnd = nextAct.start;
+  if (g <= soloEnd) {
+    return clamp01((g - act.start) / Math.max(0.0001, soloEnd - act.start)) * SOLO_PROGRESS_END;
+  }
+  return (
+    SOLO_PROGRESS_END +
+    clamp01((g - soloEnd) / Math.max(0.0001, act.end - soloEnd)) * (1 - SOLO_PROGRESS_END)
+  );
+}
+
+function computeGlobalFromActLocal(actIndex: number, localProgress: number): number {
+  const act = ACTS[actIndex];
+  if (!act) return 0;
+  const cp = clamp01(localProgress);
+
+  const nextAct = actIndex < ACTS.length - 1 ? ACTS[actIndex + 1] : undefined;
+  if (!nextAct) {
+    return clamp01(act.start + cp * (act.end - act.start));
+  }
+
+  const soloEnd = nextAct.start;
+  if (cp <= SOLO_PROGRESS_END) {
+    return clamp01(act.start + (cp / SOLO_PROGRESS_END) * (soloEnd - act.start));
+  }
+  return clamp01(
+    soloEnd + ((cp - SOLO_PROGRESS_END) / (1 - SOLO_PROGRESS_END)) * (act.end - soloEnd),
+  );
+}
+
+function resolveInitialGlobalProgress(): number {
+  if (typeof window === 'undefined') return 0;
+  const hashId = window.location.hash.replace(/^#/, '');
+  if (isChapterId(hashId)) {
+    const idx = CHAPTER_TO_ACT[hashId];
+    return ACTS[idx]?.navAt ?? 0;
+  }
+  return 0;
+}
+
+interface CachedHostDomState {
+  active: string;
+  visibility: string;
+  opacity: string;
+  progress: string;
+  pointerEvents: string;
+  inert: boolean;
 }
 
 function PortfolioShell() {
   const { t } = usePreferences();
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const prefersReducedMotionRef = useRef(prefersReducedMotion);
+
+  const initialGlobal = useMemo(() => resolveInitialGlobalProgress(), []);
+  const initialDominant = useMemo(() => resolveDominantAct(initialGlobal), [initialGlobal]);
+
   const [preloaderDone, setPreloaderDone] = useState(false);
-  const [activeSlide, setActiveSlide] = useState<number>(resolveInitialSlide);
-  const [activeBeatIndex, setActiveBeatIndex] = useState(0);
-  const [aiopsSimPhase, setAiopsSimPhase] = useState<'idle' | 'triaging' | 'resolved'>('idle');
-  const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
+  const [activeSlide, setActiveSlide] = useState<number>(initialDominant);
 
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const activeSlideRef = useRef(activeSlide);
-  const targetProgressRef = useRef(0);
-  const currentProgressRef = useRef(0);
-  const transitionLockUntilRef = useRef(0);
-  const edgeAccumRef = useRef(0);
+  const cachedDomStateRef = useRef<(CachedHostDomState | null)[]>([]);
+  const activeSlideRef = useRef<number>(initialDominant);
+  const targetGlobalRef = useRef<number>(initialGlobal);
+  const currentGlobalRef = useRef<number>(initialGlobal);
+  const wakeScrubLoopRef = useRef<() => void>(() => {});
 
-  const activeSection: ChapterId = SLIDES[activeSlide]?.chapter ?? 'prologue';
+  useEffect(() => {
+    prefersReducedMotionRef.current = prefersReducedMotion;
+  }, [prefersReducedMotion]);
 
-  const syncSlideDom = useCallback((slideIdx: number, progress: number) => {
-    const host = slideRefs.current[slideIdx];
-    if (host) {
-      host.dataset.slideProgress = progress.toFixed(4);
-    }
-  }, []);
+  const activeSection: ChapterId = ACTS[activeSlide]?.id ?? 'prologue';
 
-  const syncActiveFlags = useCallback((nextIdx: number) => {
-    slideRefs.current.forEach((host, idx) => {
-      if (!host) return;
-      const isNowActive = idx === nextIdx;
-      host.dataset.slideActive = isNowActive ? '1' : '0';
-      host.inert = !isNowActive;
-    });
-  }, []);
-
-  const goToSlide = useCallback(
-    (nextIndex: number, initialProgress = 0, options?: GoToSlideOptions) => {
-      const clamped = Math.max(0, Math.min(SLIDES.length - 1, nextIndex));
-      const clampedProgress = Math.max(0, Math.min(1, initialProgress));
-      const immediate = Boolean(options?.immediate);
+  const applyTimelineAt = useCallback(
+    (g: number, options?: { syncHash?: boolean; forceAll?: boolean }) => {
+      const clampedG = clamp01(g);
       const syncHash = options?.syncHash !== false;
+      const forceAll = Boolean(options?.forceAll);
 
-      edgeAccumRef.current = 0;
-      transitionLockUntilRef.current = immediate ? 0 : performance.now() + 480;
-      targetProgressRef.current = clampedProgress;
-      currentProgressRef.current = clampedProgress;
-      syncSlideDom(clamped, clampedProgress);
+      if (typeof document !== 'undefined') {
+        document.documentElement.style.setProperty('--master-progress', clampedG.toFixed(4));
+      }
 
-      if (syncHash && typeof window !== 'undefined') {
-        const targetId = SLIDES[clamped]?.id;
+      const dominantIdx = resolveDominantAct(clampedG);
+      const reduced = prefersReducedMotionRef.current;
+
+      for (let i = 0; i < ACTS.length; i += 1) {
+        const host = slideRefs.current[i];
+        const act = ACTS[i];
+        if (!host || !act) continue;
+
+        const inWakeWindow =
+          (i === 0 ? true : clampedG >= act.start - WAKE_MARGIN) &&
+          (i === ACTS.length - 1 ? true : clampedG <= act.end + WAKE_MARGIN);
+
+        let opacityNum = 0;
+        if (inWakeWindow) {
+          if (i === 0) {
+            opacityNum = 1;
+          } else if (clampedG <= act.start) {
+            opacityNum = 0;
+          } else if (clampedG >= act.start + OVERLAP) {
+            opacityNum = 1;
+          } else if (reduced) {
+            opacityNum = clampedG >= act.start + OVERLAP * 0.5 ? 1 : 0;
+          } else {
+            opacityNum = smootherstep((clampedG - act.start) / OVERLAP);
+          }
+        }
+
+        const nextActive = inWakeWindow ? '1' : '0';
+        const nextVisibility = inWakeWindow ? 'visible' : 'hidden';
+        const nextOpacity =
+          opacityNum <= 0.0001 ? '0' : opacityNum >= 0.9999 ? '1' : opacityNum.toFixed(4);
+        const isDominant = i === dominantIdx;
+        const nextPointerEvents = isDominant ? 'auto' : 'none';
+        const nextInert = !isDominant;
+
+        let cached = cachedDomStateRef.current[i];
+        if (!cached) {
+          cached = {
+            active: '',
+            visibility: '',
+            opacity: '',
+            progress: '',
+            pointerEvents: '',
+            inert: !nextInert,
+          };
+          cachedDomStateRef.current[i] = cached;
+        }
+
+        if (forceAll || inWakeWindow) {
+          const localP = computeActLocalProgress(i, clampedG);
+          const nextProgress = localP.toFixed(4);
+          if (forceAll || cached.progress !== nextProgress) {
+            host.dataset.slideProgress = nextProgress;
+            cached.progress = nextProgress;
+          }
+        }
+
+        if (forceAll || cached.visibility !== nextVisibility) {
+          host.style.visibility = nextVisibility;
+          cached.visibility = nextVisibility;
+        }
+        if (forceAll || cached.opacity !== nextOpacity) {
+          host.style.opacity = nextOpacity;
+          cached.opacity = nextOpacity;
+        }
+        if (forceAll || cached.active !== nextActive) {
+          host.dataset.slideActive = nextActive;
+          cached.active = nextActive;
+        }
+        if (forceAll || cached.pointerEvents !== nextPointerEvents) {
+          host.style.pointerEvents = nextPointerEvents;
+          cached.pointerEvents = nextPointerEvents;
+        }
+        if (forceAll || cached.inert !== nextInert) {
+          if (nextInert && typeof document !== 'undefined' && host.contains(document.activeElement)) {
+            (document.activeElement as HTMLElement | null)?.blur?.();
+          }
+          host.inert = nextInert;
+          cached.inert = nextInert;
+        }
+      }
+
+      if (dominantIdx !== activeSlideRef.current) {
+        activeSlideRef.current = dominantIdx;
+        setActiveSlide(dominantIdx);
+
+        if (syncHash && typeof window !== 'undefined') {
+          const targetId = ACTS[dominantIdx]?.id;
+          if (targetId && window.location.hash !== `#${targetId}`) {
+            try {
+              window.history.replaceState(null, '', `#${targetId}`);
+            } catch {
+              // Ignore history restrictions in sandboxed frames
+            }
+          }
+        }
+      } else if (forceAll && syncHash && typeof window !== 'undefined' && dominantIdx > 0) {
+        const targetId = ACTS[dominantIdx]?.id;
         if (targetId && window.location.hash !== `#${targetId}`) {
           try {
             window.history.replaceState(null, '', `#${targetId}`);
@@ -137,32 +310,16 @@ function PortfolioShell() {
           }
         }
       }
-
-      if (clamped === activeSlideRef.current) {
-        syncActiveFlags(clamped);
-        return;
-      }
-
-      activeSlideRef.current = clamped;
-      syncActiveFlags(clamped);
-      setActiveSlide(clamped);
     },
-    [syncActiveFlags, syncSlideDom],
+    [],
   );
 
-  const navigateToChapter = useCallback(
-    (chapter: ChapterId) => {
-      const targetSlide = CHAPTER_TO_SLIDE[chapter];
-      if (typeof targetSlide === 'number') {
-        goToSlide(targetSlide, 0, { immediate: true, syncHash: true });
-      }
-    },
-    [goToSlide],
-  );
+  // Sync initial DOM attributes once on mount and whenever reduced-motion toggles
+  useEffect(() => {
+    applyTimelineAt(currentGlobalRef.current, { syncHash: false, forceAll: true });
+  }, [applyTimelineAt, prefersReducedMotion, preloaderDone]);
 
-  // Demand-driven 120fps rAF loop for virtual slide scrubbing (zero idle CPU, zero React re-renders)
-  const wakeScrubLoopRef = useRef<() => void>(() => {});
-
+  // Demand-driven 120fps rAF loop for continuous film scrubbing (zero idle CPU, zero per-frame React re-renders)
   useEffect(() => {
     let rafId = 0;
     let lastTime = 0;
@@ -172,18 +329,19 @@ function PortfolioShell() {
       const dt = lastTime === 0 ? 1 / 60 : Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      const idx = activeSlideRef.current;
-      const target = targetProgressRef.current;
-      const curr = currentProgressRef.current;
-      const next = curr + (target - curr) * (1 - Math.exp(-12 * dt));
-      const snapped = Math.abs(target - next) < 0.0002 ? target : next;
+      const target = targetGlobalRef.current;
+      const curr = currentGlobalRef.current;
+      const next = prefersReducedMotionRef.current
+        ? target
+        : curr + (target - curr) * (1 - Math.exp(-9.5 * dt));
+      const snapped = Math.abs(target - next) < 0.00012 ? target : next;
 
       if (snapped !== curr) {
-        currentProgressRef.current = snapped;
-        syncSlideDom(idx, snapped);
+        currentGlobalRef.current = snapped;
+        applyTimelineAt(snapped);
       }
 
-      if (Math.abs(targetProgressRef.current - currentProgressRef.current) >= 0.0002) {
+      if (Math.abs(targetGlobalRef.current - currentGlobalRef.current) >= 0.00012) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         lastTime = 0;
@@ -200,75 +358,102 @@ function PortfolioShell() {
       wakeScrubLoopRef.current = () => {};
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
     };
-  }, [syncSlideDom]);
+  }, [applyTimelineAt]);
 
-  // Prefetch next chapter JS chunks & warm 3D GLB/texture caches for instant chapter transitions
+  const seekGlobalProgress = useCallback(
+    (nextGlobal: number, options?: { immediate?: boolean; syncHash?: boolean }) => {
+      const clamped = clamp01(nextGlobal);
+      const immediate = Boolean(options?.immediate) || prefersReducedMotionRef.current;
+      targetGlobalRef.current = clamped;
+
+      if (immediate) {
+        currentGlobalRef.current = clamped;
+        applyTimelineAt(clamped, { syncHash: options?.syncHash });
+      } else {
+        if (options?.syncHash && typeof window !== 'undefined') {
+          const destIdx = resolveDominantAct(clamped);
+          const destId = ACTS[destIdx]?.id;
+          if (destId && window.location.hash !== `#${destId}`) {
+            try {
+              window.history.replaceState(null, '', `#${destId}`);
+            } catch {
+              // Ignore history restrictions in sandboxed frames
+            }
+          }
+        }
+        wakeScrubLoopRef.current();
+      }
+    },
+    [applyTimelineAt],
+  );
+
+  const navigateToAct = useCallback(
+    (
+      actIndex: number,
+      localProgress?: number,
+      options?: { immediate?: boolean; syncHash?: boolean },
+    ) => {
+      const clampedIdx = Math.max(0, Math.min(ACTS.length - 1, Math.round(actIndex)));
+      const act = ACTS[clampedIdx];
+      if (!act) return;
+
+      const hasExplicitProgress =
+        typeof localProgress === 'number' && Number.isFinite(localProgress) && localProgress > 0;
+      const destGlobal = hasExplicitProgress
+        ? Math.max(
+            clampedIdx === 0 ? 0 : act.start + OVERLAP,
+            computeGlobalFromActLocal(clampedIdx, localProgress),
+          )
+        : act.navAt;
+
+      seekGlobalProgress(destGlobal, {
+        immediate: options?.immediate,
+        syncHash: options?.syncHash ?? true,
+      });
+    },
+    [seekGlobalProgress],
+  );
+
+  const navigateToChapter = useCallback(
+    (chapter: ChapterId) => {
+      const targetAct = CHAPTER_TO_ACT[chapter];
+      if (typeof targetAct === 'number') {
+        navigateToAct(targetAct, 0, { syncHash: true });
+      }
+    },
+    [navigateToAct],
+  );
+
+  // Prefetch all 6 chapter JS chunks while BootPreloader runs so Suspense never flashes
   const handlePreloadReady = useCallback(() => {
-    void loadScrollyWebGLCanvas().catch(() => undefined);
-    prefetchChapterChunk(activeSlideRef.current);
-    prefetchChapterChunk(activeSlideRef.current + 1);
+    prefetchAllChapterChunks();
   }, []);
 
   useEffect(() => {
     if (!preloaderDone) return;
-    prefetchChapterChunk(activeSlide);
-    prefetchChapterChunk(activeSlide + 1);
-    prefetchChapterChunk(activeSlide - 1);
+    prefetchAllChapterChunks();
 
     void import('./three/gltfTransitionScenes')
       .then(({ preloadChapterAssets, startIdleAssetPreload }) => {
-        preloadChapterAssets(activeSlide);
-        if (activeSlide + 1 < SLIDES.length) {
-          preloadChapterAssets(activeSlide + 1);
+        for (let i = 0; i < ACTS.length; i += 1) {
+          preloadChapterAssets(i);
         }
-        startIdleAssetPreload(activeSlide);
+        startIdleAssetPreload(0);
       })
       .catch(() => undefined);
-  }, [preloaderDone, activeSlide]);
+  }, [preloaderDone]);
 
-  // Wheel, Touch, Keyboard, Hash & Custom Slide Navigation
+  // Continuous Wheel, Touch, Keyboard, Hash & Custom Timeline Events
   useEffect(() => {
-    const advanceByDelta = (deltaY: number) => {
+    const advanceGlobalBy = (deltaProgress: number) => {
       if (!preloaderDone) return;
-      const now = performance.now();
-      if (now < transitionLockUntilRef.current) return;
-
-      const idx = activeSlideRef.current;
-      const meta = SLIDES[idx];
-      if (!meta) return;
-
-      if (!meta.hasScrub) {
-        edgeAccumRef.current += deltaY;
-        if (edgeAccumRef.current > 45 && idx < SLIDES.length - 1) {
-          goToSlide(idx + 1, 0);
-        } else if (edgeAccumRef.current < -45 && idx > 0) {
-          const prevMeta = SLIDES[idx - 1];
-          goToSlide(idx - 1, prevMeta?.hasScrub ? 1 : 0);
-        }
-        return;
-      }
-
-      const step = deltaY / meta.wheelSpan;
-      const nextTarget = targetProgressRef.current + step;
-
-      if (nextTarget > 1) {
-        targetProgressRef.current = 1;
-        wakeScrubLoopRef.current();
-        edgeAccumRef.current += deltaY;
-        if (currentProgressRef.current > 0.96 && edgeAccumRef.current > 70 && idx < SLIDES.length - 1) {
-          goToSlide(idx + 1, 0);
-        }
-      } else if (nextTarget < 0) {
-        targetProgressRef.current = 0;
-        wakeScrubLoopRef.current();
-        edgeAccumRef.current += deltaY;
-        if (currentProgressRef.current < 0.04 && edgeAccumRef.current < -70 && idx > 0) {
-          const prevMeta = SLIDES[idx - 1];
-          goToSlide(idx - 1, prevMeta?.hasScrub ? 1 : 0);
-        }
+      const nextTarget = clamp01(targetGlobalRef.current + deltaProgress);
+      if (nextTarget === targetGlobalRef.current) return;
+      targetGlobalRef.current = nextTarget;
+      if (prefersReducedMotionRef.current) {
+        currentGlobalRef.current = nextTarget;
+        applyTimelineAt(nextTarget);
       } else {
-        edgeAccumRef.current = 0;
-        targetProgressRef.current = nextTarget;
         wakeScrubLoopRef.current();
       }
     };
@@ -276,8 +461,16 @@ function PortfolioShell() {
     const handleWheel = (e: WheelEvent) => {
       const target = e.target as Element | null;
       if (target?.closest('dialog[open], [data-lenis-prevent]')) return;
+      if (!preloaderDone) return;
       e.preventDefault();
-      advanceByDelta(e.deltaY);
+
+      const pixelDelta =
+        e.deltaMode === 1
+          ? e.deltaY * 32
+          : e.deltaMode === 2
+            ? e.deltaY * window.innerHeight
+            : e.deltaY;
+      advanceGlobalBy(pixelDelta / TOTAL_WHEEL_SPAN);
     };
 
     let touchStartY = 0;
@@ -287,40 +480,41 @@ function PortfolioShell() {
     const handleTouchMove = (e: TouchEvent) => {
       const target = e.target as Element | null;
       if (target?.closest('dialog[open], [data-lenis-prevent]')) return;
+      if (!preloaderDone) return;
       e.preventDefault();
       const currentY = e.touches[0]?.clientY ?? touchStartY;
-      const dy = (touchStartY - currentY) * 2.2;
+      const dy = (touchStartY - currentY) * 2.4;
       touchStartY = currentY;
-      advanceByDelta(dy);
+      advanceGlobalBy(dy / TOTAL_WHEEL_SPAN);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!preloaderDone) return;
+      if (!preloaderDone || e.defaultPrevented) return;
       if (document.querySelector('dialog[open]')) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) {
+        return;
+      }
 
-      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault();
-        const idx = activeSlideRef.current;
-        const meta = SLIDES[idx];
-        if (meta?.hasScrub && targetProgressRef.current < 0.98) {
-          targetProgressRef.current = Math.min(1, targetProgressRef.current + 0.16);
-          wakeScrubLoopRef.current();
-        } else if (idx < SLIDES.length - 1) {
-          goToSlide(idx + 1, 0);
-        }
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'ArrowLeft') {
+        advanceGlobalBy(0.025);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        const idx = activeSlideRef.current;
-        const meta = SLIDES[idx];
-        if (meta?.hasScrub && targetProgressRef.current > 0.02) {
-          targetProgressRef.current = Math.max(0, targetProgressRef.current - 0.16);
-          wakeScrubLoopRef.current();
-        } else if (idx > 0) {
-          const prevMeta = SLIDES[idx - 1];
-          goToSlide(idx - 1, prevMeta?.hasScrub ? 1 : 0);
-        }
+        advanceGlobalBy(-0.025);
+      } else if (e.key === 'PageDown') {
+        e.preventDefault();
+        advanceGlobalBy(0.08);
+      } else if (e.key === 'PageUp') {
+        e.preventDefault();
+        advanceGlobalBy(-0.08);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        seekGlobalProgress(0, { syncHash: true });
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        seekGlobalProgress(1, { syncHash: true });
       }
     };
 
@@ -332,30 +526,25 @@ function PortfolioShell() {
       const targetId = href.replace(/^#/, '');
       if (isChapterId(targetId)) {
         event.preventDefault();
-        const targetSlide = CHAPTER_TO_SLIDE[targetId];
-        goToSlide(targetSlide, 0, { immediate: true, syncHash: true });
+        navigateToAct(CHAPTER_TO_ACT[targetId], 0, { syncHash: true });
       }
     };
 
     const handleHashChange = () => {
       const targetId = window.location.hash.replace(/^#/, '');
       if (isChapterId(targetId)) {
-        goToSlide(CHAPTER_TO_SLIDE[targetId], 0, { immediate: true, syncHash: false });
+        const targetIdx = CHAPTER_TO_ACT[targetId];
+        if (targetIdx !== activeSlideRef.current) {
+          navigateToAct(targetIdx, 0, { syncHash: false });
+        }
       }
     };
 
     const handleSetSlideProgress = (event: Event) => {
       const detail = (event as CustomEvent<{ progress?: number; immediate?: boolean }>).detail;
       if (typeof detail?.progress === 'number' && Number.isFinite(detail.progress)) {
-        const clamped = Math.max(0, Math.min(1, detail.progress));
-        edgeAccumRef.current = 0;
-        targetProgressRef.current = clamped;
-        if (detail.immediate) {
-          currentProgressRef.current = clamped;
-          syncSlideDom(activeSlideRef.current, clamped);
-        } else {
-          wakeScrubLoopRef.current();
-        }
+        const destGlobal = computeGlobalFromActLocal(activeSlideRef.current, detail.progress);
+        seekGlobalProgress(destGlobal, { immediate: detail.immediate, syncHash: false });
       }
     };
 
@@ -365,14 +554,24 @@ function PortfolioShell() {
           chapter?: ChapterId;
           slideIndex?: number;
           progress?: number;
+          immediate?: boolean;
         }>
       ).detail;
       if (!detail) return;
-      const progress = typeof detail.progress === 'number' && Number.isFinite(detail.progress) ? detail.progress : 0;
+      const progress =
+        typeof detail.progress === 'number' && Number.isFinite(detail.progress)
+          ? detail.progress
+          : 0;
       if (detail.chapter && isChapterId(detail.chapter)) {
-        goToSlide(CHAPTER_TO_SLIDE[detail.chapter], progress, { immediate: true, syncHash: true });
+        navigateToAct(CHAPTER_TO_ACT[detail.chapter], progress, {
+          immediate: detail.immediate,
+          syncHash: true,
+        });
       } else if (typeof detail.slideIndex === 'number' && Number.isFinite(detail.slideIndex)) {
-        goToSlide(detail.slideIndex, progress, { immediate: true, syncHash: true });
+        navigateToAct(detail.slideIndex, progress, {
+          immediate: detail.immediate,
+          syncHash: true,
+        });
       }
     };
 
@@ -395,14 +594,15 @@ function PortfolioShell() {
       window.removeEventListener('portfolio:set-slide-progress', handleSetSlideProgress);
       window.removeEventListener('portfolio:navigate-slide', handleNavigateSlide);
     };
-  }, [preloaderDone, goToSlide, syncSlideDom]);
+  }, [preloaderDone, applyTimelineAt, navigateToAct, seekGlobalProgress]);
 
   const slideNodes = useMemo(
     () => [
       <HeroSection key="prologue" preloaderDone={preloaderDone} />,
-      <ChapterBattleground key="battleground" onActiveBeatChange={setActiveBeatIndex} />,
-      <ChapterSkills key="skills" onSimPhaseChange={setAiopsSimPhase} />,
-      <ChapterArsenal key="projects" onHoverProject={setHoveredProjectIndex} />,
+      <ChapterBattleground key="battleground" />,
+      <ChapterSkills key="skills" />,
+      <ChapterArsenal key="projects" />,
+      <ChapterDemos key="demos" />,
       <FooterSection key="contact" />,
     ],
     [preloaderDone],
@@ -420,49 +620,63 @@ function PortfolioShell() {
         onPreloadReady={handlePreloadReady}
       />
 
-      {preloaderDone && (
-        <Suspense fallback={null}>
-          <ScrollyWebGLCanvas
-            activeSection={activeSection}
-            sceneState={{
-              activeChapter: activeSection,
-              activeBeatIndex,
-              aiopsSimPhase,
-              hoveredProjectIndex,
-              preloaderDone,
-            }}
-          />
-        </Suspense>
-      )}
-
       <Navbar activeSection={activeSection} onNavigate={navigateToChapter} />
 
-      <main id="main-content" tabIndex={-1} className="relative h-dvh w-full overflow-hidden">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative h-dvh w-full overflow-hidden bg-[#111113]"
+      >
         {slideNodes.map((node, index) => {
-          const isActive = index === activeSlide;
+          const act = ACTS[index];
           return (
             <div
-              key={SLIDES[index]?.id ?? index}
+              key={act?.id ?? index}
               ref={(el) => {
                 slideRefs.current[index] = el;
-                if (el) {
-                  el.dataset.slideActive = isActive ? '1' : '0';
-                  el.inert = !isActive;
-                  if (el.dataset.slideProgress === undefined) {
-                    el.dataset.slideProgress = '0';
+                if (el && act && !cachedDomStateRef.current[index]) {
+                  const g = currentGlobalRef.current;
+                  const dominant = resolveDominantAct(g);
+                  const inWake =
+                    (index === 0 ? true : g >= act.start - WAKE_MARGIN) &&
+                    (index === ACTS.length - 1 ? true : g <= act.end + WAKE_MARGIN);
+                  const isDom = index === dominant;
+                  let op = 0;
+                  if (inWake) {
+                    if (index === 0) op = 1;
+                    else if (g <= act.start) op = 0;
+                    else if (g >= act.start + OVERLAP) op = 1;
+                    else op = smootherstep((g - act.start) / OVERLAP);
                   }
+                  const activeStr = inWake ? '1' : '0';
+                  const visStr = inWake ? 'visible' : 'hidden';
+                  const opStr = op <= 0.0001 ? '0' : op >= 0.9999 ? '1' : op.toFixed(4);
+                  const progStr = computeActLocalProgress(index, g).toFixed(4);
+                  const peStr = isDom ? 'auto' : 'none';
+                  el.dataset.slideActive = activeStr;
+                  el.dataset.slideProgress = progStr;
+                  el.style.visibility = visStr;
+                  el.style.opacity = opStr;
+                  el.style.pointerEvents = peStr;
+                  el.inert = !isDom;
+                  cachedDomStateRef.current[index] = {
+                    active: activeStr,
+                    visibility: visStr,
+                    opacity: opStr,
+                    progress: progStr,
+                    pointerEvents: peStr,
+                    inert: !isDom,
+                  };
                 }
               }}
-              aria-hidden={!isActive}
               style={{
-                opacity: isActive ? 1 : 0,
-                transform: prefersReducedMotion ? 'none' : isActive ? 'scale(1)' : 'scale(1.02)',
-                zIndex: isActive ? 20 : 10,
-                pointerEvents: isActive ? 'auto' : 'none',
+                zIndex: 10 + index,
+                backgroundColor: act?.fallbackBg ?? '#111113',
+                transition: 'none',
               }}
-              className="slide-stage-host fixed inset-0 h-dvh w-full overflow-hidden will-change-[transform,opacity]"
+              className="slide-stage-host fixed inset-0 h-dvh w-full overflow-hidden will-change-[opacity]"
             >
-              {preloaderDone && isActive ? <Suspense fallback={null}>{node}</Suspense> : null}
+              {preloaderDone ? <Suspense fallback={null}>{node}</Suspense> : null}
             </div>
           );
         })}

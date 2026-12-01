@@ -210,6 +210,53 @@ export function preloadChapterAssets(chapterIndex: number): void {
 }
 
 /**
+ * Preloads EVERY 3D GLB model and texture across the entire portfolio (Office HQ + all 5 chapters)
+ * with bounded concurrency and real-time progress reporting.
+ */
+export async function preloadAll3DAssets(
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<void> {
+  const glbSet = new Set<string>(['/assets/chapters/office_hq.glb']);
+  const imgSet = new Set<string>(['/assets/chapters/sunset_ocean_sky_equirect.jpg']);
+
+  for (const manifest of CHAPTER_ASSET_MANIFESTS) {
+    for (const g of manifest.glbs) glbSet.add(g);
+    for (const img of manifest.images) imgSet.add(img);
+  }
+
+  const tasks: Array<() => Promise<void>> = [
+    ...Array.from(glbSet).map((url) => () => preloadGLBAsset(url)),
+    ...Array.from(imgSet).map((url) => () => preloadImageAsset(url)),
+  ];
+
+  const total = tasks.length;
+  let loaded = 0;
+  onProgress?.(0, total);
+
+  const CONCURRENCY = 4;
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < tasks.length) {
+      const idx = cursor;
+      cursor += 1;
+      const task = tasks[idx];
+      if (!task) continue;
+      try {
+        await task();
+      } catch {
+        // Never stall preloader on a single failed asset
+      } finally {
+        loaded += 1;
+        onProgress?.(loaded, total);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, tasks.length) }, () => worker()));
+}
+
+/**
  * Sequentially warms all remaining chapter GLBs and textures during browser idle windows
  * so chapter transitions appear instantly with zero frame-drop or pop-in.
  */

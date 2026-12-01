@@ -289,7 +289,8 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [opening, setOpening] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const [interactive3D, setInteractive3D] = useState(false);
+  const [allAssetsReady, setAllAssetsReady] = useState(false);
+  const [loadPercent, setLoadPercent] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const openingRef = useRef(false);
@@ -309,31 +310,48 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
     }
   }, [opening]);
 
-  // Progressive 3D hydration: boot the heavy WebGL Office HQ scene on first user interaction
-  // so initial paint achieves instant LCP, minimal Speed Index, and near-zero TBT.
+  // Immediately preload ALL 3D GLB models & textures across the entire site on entry
+  // before unlocking Start / scroll-down navigation.
   useEffect(() => {
-    if (done || prefersReducedMotion || interactive3D) return undefined;
+    if (done) return undefined;
+    let cancelled = false;
 
-    const activate3D = () => {
-      setInteractive3D(true);
-      onPreloadReadyRef.current?.();
-    };
+    onPreloadReadyRef.current?.();
 
-    window.addEventListener('pointermove', activate3D, { once: true, passive: true });
-    window.addEventListener('pointerdown', activate3D, { once: true, passive: true });
-    window.addEventListener('touchstart', activate3D, { once: true, passive: true });
-    window.addEventListener('keydown', activate3D, { once: true, passive: true });
+    const safetyTimeout = window.setTimeout(() => {
+      if (!cancelled) {
+        setLoadPercent(100);
+        setAllAssetsReady(true);
+      }
+    }, 25000);
+
+    import('../three/gltfTransitionScenes')
+      .then(({ preloadAll3DAssets }) =>
+        preloadAll3DAssets((loaded, total) => {
+          if (cancelled) return;
+          const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 100;
+          setLoadPercent(pct);
+        }),
+      )
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          window.clearTimeout(safetyTimeout);
+          setLoadPercent(100);
+          setAllAssetsReady(true);
+        }
+      });
 
     return () => {
-      window.removeEventListener('pointermove', activate3D);
-      window.removeEventListener('pointerdown', activate3D);
-      window.removeEventListener('touchstart', activate3D);
-      window.removeEventListener('keydown', activate3D);
+      cancelled = true;
+      window.clearTimeout(safetyTimeout);
     };
-  }, [done, prefersReducedMotion, interactive3D]);
+  }, [done]);
+
+  const canEnter = allAssetsReady && (prefersReducedMotion || sceneReady);
 
   const triggerStart = useCallback(() => {
-    if (openingRef.current || done) return;
+    if (!canEnter || openingRef.current || done) return;
     onPreloadReadyRef.current?.();
     if (prefersReducedMotion || !sceneReady) {
       onComplete();
@@ -344,11 +362,11 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
     window.setTimeout(() => {
       onComplete();
     }, 1700);
-  }, [done, onComplete, prefersReducedMotion, sceneReady]);
+  }, [canEnter, done, onComplete, prefersReducedMotion, sceneReady]);
 
-  // Support 100% scroll-driven entry (wheel + touch swipe) without requiring any click!
+  // Support 100% scroll-driven entry (wheel + touch swipe) ONLY after all 3D models finish loading!
   useEffect(() => {
-    if (done) return undefined;
+    if (done || !canEnter) return undefined;
 
     const onWheel = (e: WheelEvent) => {
       if (openingRef.current) return;
@@ -380,7 +398,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
     };
-  }, [done, triggerStart]);
+  }, [done, canEnter, triggerStart]);
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -388,9 +406,9 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
     pointerRef.current.y = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
   }, []);
 
-  // Full-Viewport Live 3D Tech Office HQ Scene (hydrated on first user interaction for 0ms initial TBT)
+  // Full-Viewport Live 3D Tech Office HQ Scene (boots immediately on page entry)
   useEffect(() => {
-    if (done || prefersReducedMotion || !interactive3D) return undefined;
+    if (done || prefersReducedMotion) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
@@ -458,6 +476,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
             powerPreference: 'high-performance',
           });
         } catch {
+          if (!disposed) setSceneReady(true);
           return;
         }
 
@@ -1084,7 +1103,7 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
       window.cancelAnimationFrame(bootRafId);
       cleanupScene?.();
     };
-  }, [done, prefersReducedMotion, interactive3D]);
+  }, [done, prefersReducedMotion]);
 
   return (
     <AnimatePresence>
@@ -1172,18 +1191,50 @@ export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloade
               {t.preloader.roleSubtitle}
             </p>
 
-            <div className="mt-3.5">
+            <div className="mt-3.5 flex w-full max-w-[240px] flex-col items-center gap-2">
               <button
                 type="button"
+                disabled={!canEnter}
+                aria-busy={!canEnter}
                 onClick={triggerStart}
-                className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 font-mono text-xs font-semibold tracking-wider text-[#F7F6F2] backdrop-blur-sm transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#5EEAD4] hover:bg-[#0F766E]/60"
+                className={`group inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border px-5 py-2 font-mono text-xs font-semibold tracking-wider backdrop-blur-sm transition-[background-color,border-color,color,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  canEnter
+                    ? 'cursor-pointer border-white/25 bg-white/10 text-[#F7F6F2] hover:border-[#5EEAD4] hover:bg-[#0F766E]/60'
+                    : 'cursor-wait border-white/15 bg-white/5 text-[#F7F6F2]/75'
+                }`}
               >
-                <span>{t.preloader.startButton}</span>
-                <ChevronsDown
-                  className="size-4 animate-bounce text-[#5EEAD4]"
-                  aria-hidden="true"
-                />
+                {canEnter ? (
+                  <>
+                    <span>{t.preloader.startButton}</span>
+                    <ChevronsDown
+                      className="size-4 animate-bounce text-[#5EEAD4]"
+                      aria-hidden="true"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <span className="tabular-nums">
+                      {t.preloader.preparingButton} {loadPercent}%
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="size-3.5 animate-spin rounded-full border-2 border-[#5EEAD4]/30 border-t-[#5EEAD4]"
+                    />
+                  </>
+                )}
               </button>
+
+              {!canEnter && (
+                <div
+                  aria-hidden="true"
+                  className="h-0.5 w-full overflow-hidden rounded-full bg-white/15"
+                >
+                  <div
+                    className="h-full origin-left bg-[#2DD4BF] transition-transform duration-200 ease-out"
+                    style={{ transform: `scaleX(${Math.max(0.06, loadPercent / 100)})` }}
+                  />
+                </div>
+              )}
             </div>
           </motion.div>
         </motion.div>

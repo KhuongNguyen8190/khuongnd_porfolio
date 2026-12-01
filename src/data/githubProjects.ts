@@ -277,29 +277,29 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     featured: true,
     period: '07/2026',
     title: {
-      en: 'Realme GT8 Pro — MarTech & Gemini AI Chatbot',
-      vi: 'Realme GT8 Pro — MarTech & Chatbot Google Gemini AI',
+      en: 'Realme GT8 Pro — MarTech & Gemini AI Showcase',
+      vi: 'Realme GT8 Pro — MarTech & Tích Hợp Google Gemini AI',
     },
     role: {
       en: 'Frontend MarTech & AI Integration Engineer',
       vi: 'Kỹ Sư Frontend MarTech & Tích Hợp AI',
     },
     tagline: {
-      en: '90+ PageSpeed flagship landing page with Google Gemini AI (Gemini 3.1 Flash-Lite) sales chatbot, Zod pre-order webhooks, Zustand cart, and Docker + Vercel CI/CD.',
-      vi: 'Landing page flagship đạt 90+ PageSpeed tích hợp Chatbot tư vấn Google Gemini AI (Gemini 3.1 Flash-Lite), Webhook đặt trước (Zod), giỏ hàng Zustand và CI/CD Docker + Vercel.',
+      en: '90+ PageSpeed flagship landing page with Google Gemini AI (Gemini 3.1 Flash-Lite) spec assistant, Zod pre-order webhooks, Zustand cart, and Docker + Vercel CI/CD.',
+      vi: 'Landing page flagship đạt 90+ PageSpeed tích hợp Google Gemini AI (Gemini 3.1 Flash-Lite) tra cứu cấu hình, Webhook đặt trước (Zod), giỏ hàng Zustand và CI/CD Docker + Vercel.',
     },
     story: {
-      en: 'Engineered a conversion-focused flagship showcase for the Realme GT8 Pro powered by a Google Gemini AI (Gemini 3.1 Flash-Lite) product consultant chatbot (/api/chat), dark/light theming, dynamic-imported PreOrderForm, Zustand localStorage-persisted cart/wishlist/recently-viewed stores, and a 50% scroll-depth voucher trigger. Automated build & release via multi-stage Node 20 Alpine Dockerfile (Next.js standalone mode) and GitHub Actions deploying to Docker Hub and Vercel.',
-      vi: 'Xây dựng trang giới thiệu flagship Realme GT8 Pro tích hợp chatbot tư vấn sản phẩm dùng Google Gemini AI (Gemini 3.1 Flash-Lite) tại /api/chat, giao diện Sáng/Tối, form đặt trước validate bằng Zod gửi trực tiếp qua Webhook, giỏ hàng & danh sách yêu thích Zustand và voucher tại mốc cuộn 50%. Thiết lập CI/CD GitHub Actions đóng gói Docker standalone đẩy Docker Hub và deploy Vercel.',
+      en: 'Engineered a conversion-focused flagship showcase for the Realme GT8 Pro powered by a Google Gemini AI (Gemini 3.1 Flash-Lite) interactive spec & comparison endpoint (/api/chat), dark/light theming, dynamic-imported PreOrderForm, Zustand localStorage-persisted cart/wishlist/recently-viewed stores, and a 50% scroll-depth voucher trigger. Automated build & release via multi-stage Node 20 Alpine Dockerfile (Next.js standalone mode) and GitHub Actions deploying to Docker Hub and Vercel.',
+      vi: 'Xây dựng trang giới thiệu flagship Realme GT8 Pro tích hợp endpoint Google Gemini AI (Gemini 3.1 Flash-Lite) tra cứu & đối chiếu thông số kỹ thuật tại /api/chat, giao diện Sáng/Tối, form đặt trước validate bằng Zod gửi trực tiếp qua Webhook, giỏ hàng & danh sách yêu thích Zustand và voucher tại mốc cuộn 50%. Thiết lập CI/CD GitHub Actions đóng gói Docker standalone đẩy Docker Hub và deploy Vercel.',
     },
     impactBullets: {
       en: [
-        'Integrated Google Gemini AI (Gemini 3.1 Flash-Lite) sales assistant answering flagship specs, pricing, and comparisons in real time.',
+        'Integrated Google Gemini AI (Gemini 3.1 Flash-Lite) endpoint answering flagship specs, pricing, and hardware comparisons in real time.',
         'Achieved 90+ PageSpeed Core Web Vitals via next/image AVIF/WebP optimization, dynamic imports, and OpenGraph SEO.',
         'Automated lead capture (/api/subscribe) with React Hook Form + Zod and full GitHub Actions CI/CD to Docker Hub & Vercel.',
       ],
       vi: [
-        'Tích hợp trợ lý bán hàng Google Gemini AI (Gemini 3.1 Flash-Lite) tư vấn thông số, giá bán và so sánh cấu hình tức thì.',
+        'Tích hợp Google Gemini AI (Gemini 3.1 Flash-Lite) trả lời thông số phần cứng, giá bán và so sánh cấu hình theo thời gian thực.',
         'Đạt 90+ điểm PageSpeed Core Web Vitals nhờ tối ưu ảnh AVIF/WebP, tải động component và chuẩn SEO OpenGraph.',
         'Thu thập khách hàng qua /api/subscribe với React Hook Form + Zod cùng CI/CD GitHub Actions tới Docker Hub & Vercel.',
       ],
@@ -316,8 +316,8 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     ],
     previewImage: '/demos/realme-gt8.png',
     previewAlt: {
-      en: 'Screenshot of Realme GT8 Pro flagship smartphone showcase landing page with Gemini AI chatbot',
-      vi: 'Ảnh chụp landing page giới thiệu flagship Realme GT8 Pro cùng chatbot Google Gemini AI',
+      en: 'Screenshot of Realme GT8 Pro flagship smartphone showcase landing page with Gemini AI integration',
+      vi: 'Ảnh chụp landing page giới thiệu flagship Realme GT8 Pro tích hợp Google Gemini AI',
     },
     liveDemoUrl: 'https://realme-gt8-landingpage.vercel.app',
     repos: [
@@ -331,7 +331,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
         forks: 0,
         homepage: 'https://realme-gt8-landingpage.vercel.app',
         highlights: [
-          '/api/chat powered by Google Gemini AI (Gemini 3.1 Flash-Lite) for real-time product consultation',
+          '/api/chat powered by Google Gemini AI (Gemini 3.1 Flash-Lite) for real-time spec & hardware comparison Q&A',
           '.github/workflows/ci-cd.yml automating multi-stage Docker Hub push + Vercel CLI production deploy',
           '/api/subscribe (React Hook Form + Zod webhook) & 50% scroll-depth voucher trigger',
         ],

@@ -52,22 +52,34 @@ interface SpotlightCopy {
 const AI_SPOTLIGHT_COPY: Record<Language, SpotlightCopy> = {
   en: {
     modeRcaLabel: 'Incident RCA (-95%)',
-    modeConsultantLabel: 'Web AI Consultant',
+    modeConsultantLabel: 'AI Coding Workflow',
     modeGroupAria: 'AI engineering capability modes',
     statusIdle: 'Ready to trace',
     statusTriaging: 'Correlating Prometheus, ELK & DB telemetry…',
     statusResolved: 'Root cause isolated in 8.4s (-95%)',
     rcaFinding:
       'Correlated cache TTL drift against API latency spike -> verified remediation playbook in under 10s.',
-    consultantBadge: 'GEMINI 3.1 FLASH-LITE · LIVE WEB APP',
-    consultantHeading: 'Context-Aware Product Consultation',
+    consultantBadge: 'CLAUDE · CURSOR · GEMINI · AGENTIC WORKFLOW',
+    consultantHeading: 'Agentic Codebase Architecture & AI-Assisted Engineering',
     consultantFlow: [
-      { step: '01 · Intent', detail: 'Captures budget, camera & battery constraints in natural Vietnamese/English.' },
-      { step: '02 · Grounding', detail: 'Injects structured catalog specs & stock status into typed prompt context.' },
-      { step: '03 · Stream', detail: 'Streams side-by-side comparisons and direct purchase links with low latency.' },
+      {
+        step: '01 · Codebase Context',
+        detail:
+          'Maps full-stack contracts across repos to keep React 19, Spring Boot 4 & SQL strictly typed.',
+      },
+      {
+        step: '02 · Multi-Agent Execution',
+        detail:
+          'Orchestrates parallel feature delivery, WebGL/SQL optimization & Playwright E2E suites.',
+      },
+      {
+        step: '03 · Review & CI/CD',
+        detail:
+          'Audits security edge cases, enforces lint/type gates & accelerates shipping velocity by 3×.',
+      },
     ],
     consultantOutcome:
-      'Deployed in production web storefront with deterministic JSON validation & instant response streaming.',
+      'Production AI-assisted engineering workflow delivering rapid Full-Stack velocity with zero type or lint regressions.',
     sloganLine1: 'FULL-STACK VELOCITY',
     sloganLine2: 'CLOUD & AI ALTITUDE',
     sloganSubtitle:
@@ -75,22 +87,34 @@ const AI_SPOTLIGHT_COPY: Record<Language, SpotlightCopy> = {
   },
   vi: {
     modeRcaLabel: 'Truy Vết Sự Cố (-95%)',
-    modeConsultantLabel: 'Trợ Lý AI Web',
+    modeConsultantLabel: 'Hỗ Trợ AI Coding',
     modeGroupAria: 'Chế độ trình diễn kỹ nghệ ứng dụng AI',
     statusIdle: 'Sẵn sàng phân tích',
     statusTriaging: 'Đang đối chiếu telemetry Prometheus, ELK & CSDL…',
     statusResolved: 'Khoanh vùng nguyên nhân sau 8.4s (-95%)',
     rcaFinding:
       'Đối chiếu độ lệch cache TTL với đỉnh độ trễ API -> đề xuất phương án khắc phục dưới 10 giây.',
-    consultantBadge: 'GEMINI 3.1 FLASH-LITE · ỨNG DỤNG WEB LIVE',
-    consultantHeading: 'Chatbot Tư Vấn Sản Phẩm Theo Ngữ Cảnh',
+    consultantBadge: 'CLAUDE · CURSOR · GEMINI · AGENTIC WORKFLOW',
+    consultantHeading: 'Kiến Trúc & Lập Trình Tăng Tốc Cùng AI Agent',
     consultantFlow: [
-      { step: '01 · Ngữ cảnh', detail: 'Tiếp nhận nhu cầu ngân sách, cấu hình & mục đích sử dụng theo ngôn ngữ tự nhiên.' },
-      { step: '02 · Dữ liệu chuẩn', detail: 'Nạp thông số danh mục có cấu trúc giúp AI đối chiếu chính xác, tránh sai lệch.' },
-      { step: '03 · Phản hồi tức thì', detail: 'Trả lời streaming so sánh trực quan và điều hướng trực tiếp tới sản phẩm phù hợp.' },
+      {
+        step: '01 · Ngữ cảnh Codebase',
+        detail:
+          'Đồng bộ kiến trúc đa repo, giữ chặt chuẩn kiểu dữ liệu giữa React 19, Spring Boot 4 & CSDL.',
+      },
+      {
+        step: '02 · Đa Tác Tử (Multi-Agent)',
+        detail:
+          'Điều phối song song viết code, tối ưu hiệu năng WebGL/SQL và tự động hóa kiểm thử Playwright.',
+      },
+      {
+        step: '03 · Review & CI/CD',
+        detail:
+          'Rà soát bảo mật, chuẩn hóa clean code và tăng tốc độ bàn giao tính năng gấp 3 lần.',
+      },
     ],
     consultantOutcome:
-      'Triển khai thực tế trên nền tảng web thương mại với kiểm định schema rõ ràng và độ trễ thấp.',
+      'Ứng dụng thực chiến quy trình AI Coding & Multi-Agent giúp phát triển sản phẩm nhanh, chuẩn kiến trúc và sạch lỗi.',
     sloganLine1: 'KỸ NGHỆ FULL-STACK',
     sloganLine2: 'HẠ TẦNG CLOUD & AI',
     sloganSubtitle:
@@ -482,11 +506,12 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
         </div>
       </div>
 
-      {/* Tier 2: Web AI Consultant */}
+      {/* Tier 2: AI Coding & Agentic Engineering */}
       <div className="arch-surface-dark px-4 py-3 text-[#F7F6F2]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/14 pb-2">
-          <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
-            {copy.modeConsultantLabel}
+          <span className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
+            <Code2 className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{copy.modeConsultantLabel}</span>
           </span>
           <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-[#CBD5E1] uppercase">
             {copy.consultantBadge}
@@ -510,6 +535,10 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
               </li>
             ))}
           </ol>
+
+          <p className="border-t border-white/12 pt-2 font-mono text-[10.5px] leading-snug text-[#CBD5E1]">
+            {copy.consultantOutcome}
+          </p>
         </div>
       </div>
     </div>

@@ -15,7 +15,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
@@ -24,11 +23,21 @@ import {
   Scene,
   SRGBColorSpace,
   Vector3,
-  WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadGLBModel } from '../three/gltfTransitionScenes';
-import { disposeObjectTree, easeInOutCubic, range01, smootherstep } from '../three/pinnedStage';
+import {
+  compileStageOnSharedRenderer,
+  disposeObjectTree,
+  easeInOutCubic,
+  getSharedStageDpr,
+  getSharedWebGLRenderer,
+  isSlideHostActive,
+  range01,
+  renderSharedStageFrame,
+  smootherstep,
+  subscribeSharedContextRestore,
+} from '../three/pinnedStage';
 
 /* ------------------------------------------------------------------ */
 /* Procedural Architectural Textures (Warm Oak Floor, Woven Rug, Wall) */
@@ -191,26 +200,14 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
     const canvas = canvasRef.current;
     if (!container || !canvas) return undefined;
 
-    let renderer: WebGLRenderer;
-    try {
-      renderer = new WebGLRenderer({
-        canvas,
-        antialias: true,
-        alpha: false,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return undefined;
-    }
+    const ctx2d = canvas.getContext('2d', { alpha: false });
+    const renderer = getSharedWebGLRenderer();
+    if (!ctx2d || !renderer) return undefined;
 
     const isMobile = window.innerWidth < 768;
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.86;
-    if (!isMobile) {
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = PCFSoftShadowMap;
-    }
+    const stageToneMapping = ACESFilmicToneMapping;
+    const stageToneMappingExposure = 0.86;
+    const stageShadowsEnabled = !isMobile;
 
     const scene = new Scene();
     scene.background = new Color('#E5DDD0');
@@ -338,7 +335,7 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
     const initialPawnPos = new Vector3();
 
     // Load Blender 5.3 Sculpted Japandi Architectural Lounge Interior (coffee table, Arco brass lamp, Fiddle-Leaf Fig, slat wall, museum frame, floating shelf & sheer curtains)
-    loadGLBModel('/assets/chapters/lounge_interior.glb')
+    const interiorPromise = loadGLBModel('/assets/chapters/lounge_interior.glb')
       .then((interior) => {
         if (isDisposed) {
           disposeObjectTree(interior);
@@ -363,7 +360,7 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       });
 
     // Load 3D Chess Set directly onto the coffee table
-    loadGLBModel('/assets/chapters/chess_set_opt.glb')
+    const chessPromise = loadGLBModel('/assets/chapters/chess_set_opt.glb')
       .then((chessModel) => {
         if (isDisposed) return;
         const bbox = new Box3().setFromObject(chessModel);
@@ -413,7 +410,8 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       .catch((err) => {
         console.warn('Lounge chess GLB load fallback:', err);
       });
-    loadGLBModel('/assets/chapters/sofa_set.glb')
+
+    const sofaPromise = loadGLBModel('/assets/chapters/sofa_set.glb')
       .then((model) => {
         if (isDisposed) return;
 
@@ -473,15 +471,53 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       });
 
     /* ---------- Resize, Pointer Parallax & Viewport-Gated Render Loop ---------- */
+    let width = 1;
+    let height = 1;
+    let dpr = 1;
+    let visible = false;
+    let stageReady = false;
+
+    const blitCurrentScene = () => {
+      renderSharedStageFrame({
+        ctx2d,
+        targetCanvas: canvas,
+        scene,
+        camera,
+        width,
+        height,
+        dpr,
+        toneMapping: stageToneMapping,
+        toneMappingExposure: stageToneMappingExposure,
+        shadowsEnabled: stageShadowsEnabled,
+      });
+    };
+
     const resize = () => {
-      const w = Math.max(1, container.clientWidth);
-      const h = Math.max(1, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.6));
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+      width = Math.max(1, container.clientWidth || window.innerWidth);
+      height = Math.max(1, container.clientHeight || window.innerHeight);
+      dpr = getSharedStageDpr(isMobile);
+      const pixelW = Math.max(1, Math.floor(width * dpr));
+      const pixelH = Math.max(1, Math.floor(height * dpr));
+      const bufferReset = canvas.width !== pixelW || canvas.height !== pixelH;
+      if (bufferReset) {
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+      }
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      if (stageReady && bufferReset && !visible) {
+        blitCurrentScene();
+      }
     };
     resize();
+
+    compileStageOnSharedRenderer(
+      scene,
+      camera,
+      stageToneMapping,
+      stageToneMappingExposure,
+      stageShadowsEnabled,
+    );
 
     const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     resizeObserver?.observe(container);
@@ -499,23 +535,26 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     const slideHost = container.closest<HTMLElement>('[data-slide-progress]');
-    let visible = false;
     let rafId = 0;
     let startTime = 0;
     let smoothP = 0;
+    let needsSnap = true;
     const chessTarget = new Vector3(-0.04, 0.52, 0.76);
     const loungeTarget = new Vector3(0.25, 0.72, 0.1);
     const lookTarget = new Vector3();
     const anchorWorld = new Vector3();
 
-    const renderFrame = (now: number) => {
-      rafId = 0;
-      if (!visible) return;
+    const updateAndBlit = (now: number) => {
       if (startTime === 0) startTime = now;
       const elapsed = prefersReducedMotion ? 0 : (now - startTime) * 0.001;
 
       const rawP = slideHost ? Number.parseFloat(slideHost.dataset.slideProgress ?? '0') || 0 : 1;
-      smoothP += (rawP - smoothP) * (prefersReducedMotion ? 1 : 0.14);
+      if (needsSnap || prefersReducedMotion) {
+        smoothP = rawP;
+        needsSnap = false;
+      } else {
+        smoothP += (rawP - smoothP) * 0.14;
+      }
 
       // 1. Center White Pawn opening move: leaps forward 2 squares toward the center (1. e4)
       if (centerPawnMesh) {
@@ -548,9 +587,9 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       const closeY = 1.24;
       const closeZ = 1.92;
 
-      const wideX = 0.95 + driftX + smoothX * 0.38;
-      const wideY = 2.05 + driftY - smoothY * 0.12;
-      const wideZ = 5.45 + Math.cos(elapsed * 0.2) * 0.14;
+      const wideX = 0.95 + driftX + (prefersReducedMotion ? 0 : smoothX * 0.38);
+      const wideY = 2.05 + driftY - (prefersReducedMotion ? 0 : smoothY * 0.12);
+      const wideZ = 5.45 + (prefersReducedMotion ? 0 : Math.cos(elapsed * 0.2) * 0.14);
 
       camera.position.set(
         closeX + (wideX - closeX) * pullBackT,
@@ -561,9 +600,9 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       camera.lookAt(lookTarget);
 
       // Cozy gentle warmth shimmer on the floor lamp
-      lampLight.intensity = 2.0 + Math.sin(elapsed * 1.4) * 0.18;
+      lampLight.intensity = prefersReducedMotion ? 2.0 : 2.0 + Math.sin(elapsed * 1.4) * 0.18;
 
-      renderer.render(scene, camera);
+      blitCurrentScene();
 
       const anchorCb = onAnchorRef.current;
       if (anchorCb) {
@@ -578,10 +617,15 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
         const chessYPct = (-anchorWorld.y * 0.5 + 0.5) * 100;
         anchorCb({ chessXPct, chessYPct, pullBackT });
       }
+    };
 
-      if (!prefersReducedMotion) {
-        rafId = window.requestAnimationFrame(renderFrame);
-      }
+    stageReady = true;
+
+    const renderFrame = (now: number) => {
+      rafId = 0;
+      if (!visible) return;
+      updateAndBlit(now);
+      rafId = window.requestAnimationFrame(renderFrame);
     };
 
     const start = () => {
@@ -595,15 +639,39 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
 
     let lastIntersecting = !slideHost;
     const syncVisibility = (isIn: boolean) => {
-      const nowVisible = slideHost ? slideHost.dataset.slideActive === '1' : isIn;
+      const nowVisible = slideHost ? isSlideHostActive(slideHost) : isIn;
       if (nowVisible && !visible) {
         visible = true;
+        needsSnap = true;
+        updateAndBlit(performance.now());
         start();
       } else if (!nowVisible && visible) {
         visible = false;
         stop();
       }
     };
+
+    const warmRafId = window.requestAnimationFrame(() => {
+      if (!visible && !isDisposed) {
+        needsSnap = true;
+        updateAndBlit(performance.now());
+      }
+    });
+
+    void Promise.allSettled([interiorPromise, chessPromise, sofaPromise]).then(() => {
+      if (isDisposed) return;
+      compileStageOnSharedRenderer(
+        scene,
+        camera,
+        stageToneMapping,
+        stageToneMappingExposure,
+        stageShadowsEnabled,
+      );
+      if (!visible) {
+        needsSnap = true;
+        updateAndBlit(performance.now());
+      }
+    });
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -625,33 +693,51 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
       syncVisibility(true);
     }
 
-    const onContextLost = (event: Event) => {
-      event.preventDefault();
-      stop();
+    const unsubscribeRestore = subscribeSharedContextRestore(() => {
+      if (isDisposed) return;
+      compileStageOnSharedRenderer(
+        scene,
+        camera,
+        stageToneMapping,
+        stageToneMappingExposure,
+        stageShadowsEnabled,
+      );
+      if (visible && !document.hidden) {
+        needsSnap = true;
+        updateAndBlit(performance.now());
+        start();
+      } else if (!visible) {
+        needsSnap = true;
+        updateAndBlit(performance.now());
+      }
+    });
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+      } else if (visible) {
+        start();
+      }
     };
-    const onContextRestored = () => {
-      if (visible) start();
-    };
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       isDisposed = true;
+      window.cancelAnimationFrame(warmRafId);
       stop();
+      unsubscribeRestore();
       observer.disconnect();
       slideObserver?.disconnect();
       resizeObserver?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', handlePointerMove);
-      canvas.removeEventListener('webglcontextlost', onContextLost);
-      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       disposeObjectTree(scene);
       oakTex.dispose();
       rugTex.dispose();
       artTex.dispose();
       sunbeamTex.dispose();
       envTex.dispose();
-      renderer.dispose();
     };
   }, [prefersReducedMotion]);
 
