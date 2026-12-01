@@ -431,7 +431,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
       aria-label={t.arsenal.projectPageAria}
       className="flex items-center gap-1 font-mono text-xs font-bold"
     >
-      <span className="mr-1 inline-flex h-8 items-center rounded-[5px] border border-[#111113] bg-[#111113] px-2 text-[11px] font-bold text-[#FAF9F5] tabular-nums">
+      <span className="mr-1 inline-flex h-8 items-center rounded-[4px] border border-[#111113] bg-[#111113] px-2 text-[11px] font-bold text-[#F7F6F2] tabular-nums">
         0{activeProjectIndex + 1} / 0{TOTAL_PROJECTS}
       </span>
 
@@ -440,7 +440,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
         onClick={() => scrollToProject(activeProjectIndex - 1)}
         disabled={activeProjectIndex === 0}
         aria-label={t.arsenal.prevProjectAria}
-        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[5px] border border-[#111113]/20 bg-[#FAF9F5]/95 text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[4px] border border-[#111113]/20 bg-white text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronLeft className="size-3.5" aria-hidden="true" />
       </button>
@@ -455,9 +455,9 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
             onClick={() => scrollToProject(i)}
             aria-label={`${t.arsenal.projectPageAria} 0${num}`}
             aria-pressed={isActive}
-            className={`inline-flex h-8 min-w-[32px] cursor-pointer items-center justify-center rounded-[5px] border px-2 text-[10.5px] font-bold tabular-nums transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive
+            className={`inline-flex h-8 min-w-[32px] cursor-pointer items-center justify-center rounded-[4px] border px-2 text-[10.5px] font-bold tabular-nums transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive
               ? 'border-[#0F766E] bg-[#0F766E] text-white'
-              : 'border-[#111113]/20 bg-[#FAF9F5]/92 text-[#111113] hover:border-[#0F766E] hover:text-[#0F5E57]'
+              : 'border-[#111113]/20 bg-white text-[#111113] hover:border-[#0F766E] hover:text-[#0F5E57]'
               }`}
           >
             0{num}
@@ -470,7 +470,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
         onClick={() => scrollToProject(activeProjectIndex + 1)}
         disabled={activeProjectIndex === MAX_INDEX}
         aria-label={t.arsenal.nextProjectAria}
-        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[5px] border border-[#111113]/20 bg-[#FAF9F5]/95 text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[4px] border border-[#111113]/20 bg-white text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronRight className="size-3.5" aria-hidden="true" />
       </button>
@@ -479,7 +479,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
 
   const githubBadges = (
     <div className="hidden flex-wrap items-center gap-1.5 font-mono text-[10.5px] lg:flex">
-      <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#111113]/16 bg-[#FAF9F5]/92 px-2.5 py-1 font-semibold text-[#1E293B]">
+      <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#111113]/16 bg-white/95 px-2.5 py-1 font-semibold text-[#1E293B]">
         {status === 'live' ? (
           <Radio className="size-3 text-[#0F766E]" aria-hidden="true" />
         ) : (
@@ -492,7 +492,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
         href={profile.html_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#111113]/20 bg-[#FAF9F5]/95 px-2.5 py-1 font-bold text-[#111113] transition-colors duration-150 hover:border-[#0F766E] hover:text-[#0F5E57]"
+        className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#111113]/20 bg-white px-2.5 py-1 font-bold text-[#111113] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:text-[#0F5E57]"
       >
         <BookMarked className="size-3 text-[#0F766E]" aria-hidden="true" />
         <span>
@@ -504,15 +504,15 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
   );
 
   const capstoneCard = (
-    <div className="pointer-events-auto mx-auto flex w-full max-w-2xl flex-col justify-between gap-4 rounded-[10px] border border-white/20 bg-[#0B111E]/75 p-5 text-[#FAF9F5] shadow-2xl backdrop-blur-md">
+    <div className="arch-surface-dark pointer-events-auto mx-auto flex w-full max-w-2xl flex-col justify-between gap-4 p-5 text-[#F7F6F2]">
       {/* Phần trên: Badge + Tiêu đề + Tech stack xếp dọc */}
       <div className="flex flex-col items-start gap-3">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-[#5EEAD4]/35 bg-[#0F766E]/25 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#5EEAD4] uppercase">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-[#2DD4BF]/35 bg-[#0F766E]/25 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#5EEAD4] uppercase">
           <Network className="size-3 shrink-0" aria-hidden="true" />
           <span>{t.arsenal.capstoneBadge}</span>
         </span>
 
-        <h3 className="font-display text-base leading-snug font-extrabold tracking-[-0.02em] text-white sm:text-lg">
+        <h3 className="font-display text-base leading-snug font-extrabold tracking-[-0.02em] text-[#F7F6F2] sm:text-lg">
           {pick(CAPSTONE_PROJECT.title)}
         </h3>
 
@@ -524,7 +524,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
           {CAPSTONE_PROJECT.techStack.slice(0, 5).map((tech) => (
             <li
               key={tech}
-              className="rounded-[4px] border border-white/16 bg-white/[0.07] px-2 py-1 font-mono text-[10.5px] font-medium text-slate-200"
+              className="rounded-[4px] border border-white/16 bg-white/[0.06] px-2 py-1 font-mono text-[10.5px] font-medium text-[#E2E8F0]"
             >
               {tech}
             </li>
@@ -537,7 +537,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
         href={CAPSTONE_PROJECT.reportUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="group/cap mt-1 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-[6px] border border-[#5EEAD4]/40 bg-[#0F766E] px-4 py-2 font-mono text-[11px] font-bold tracking-[0.06em] text-white transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#5EEAD4] hover:bg-[#14B8A6]"
+        className="group/cap mt-1 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[#2DD4BF]/40 bg-[#0F766E] px-4 py-2 font-mono text-[11px] font-bold tracking-[0.06em] text-white uppercase transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#5EEAD4] hover:bg-[#115E59]"
       >
         <span>{t.arsenal.viewReport}</span>
         <ArrowUpRight
@@ -698,16 +698,16 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
           ref={sloganRef}
           aria-hidden="true"
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute inset-x-0 top-12 z-20 flex flex-col items-center px-4 text-center will-change-[transform,opacity] sm:top-16"
+          className="pointer-events-none absolute inset-x-0 top-16 z-20 flex flex-col items-center px-4 text-center will-change-[transform,opacity] sm:top-20"
         >
-          <div className="w-full max-w-2xl border-b border-white/25 bg-[#0B111E]/55 px-6 py-3.5 backdrop-blur-sm">
+          <div className="arch-surface-dark w-full max-w-2xl px-6 py-3.5">
             <span className="block font-mono text-[10.5px] font-bold tracking-[0.2em] text-[#5EEAD4] uppercase">
               {lang === 'vi' ? '04 · SẢN PHẨM THỰC TẾ' : '04 · END-TO-END DELIVERY'}
             </span>
-            <p className="editorial-display mt-1 text-balance text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <p className="editorial-display mt-1 text-balance text-2xl font-extrabold tracking-tight text-[#F7F6F2] sm:text-4xl">
               {lang === 'vi' ? 'Đóng Gói Sản Phẩm Trọn Gói' : 'End-to-End Product Delivery'}
             </p>
-            <p className="mt-1 font-mono text-[11px] font-medium text-slate-200 sm:text-xs">
+            <p className="mt-1 font-mono text-[11px] font-medium text-[#D8DEE9] sm:text-xs">
               {lang === 'vi'
                 ? 'Từ thiết kế, mã nguồn đến triển khai — 4 hệ thống thực chiến & đồ án mạng doanh nghiệp'
                 : 'From architecture & code to cloud production — 4 live platforms & enterprise SD-WAN capstone'}
@@ -731,7 +731,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
             <div
               ref={headerBoxRef}
               style={{ opacity: 0 }}
-              className="min-w-0 rounded-[8px] border border-white/20 bg-[#111113]/62 px-3 py-1.5 text-[#FAF9F5] backdrop-blur-sm will-change-[transform,opacity] sm:px-3.5 sm:py-2"
+              className="arch-surface-dark min-w-0 px-3.5 py-2 text-[#F7F6F2] will-change-[transform,opacity] sm:px-4 sm:py-2.5"
             >
               {/* Beat 1: Eyebrow + Hairline Draw */}
               <div
@@ -781,7 +781,7 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
             <div
               ref={controlsBarRef}
               style={{ opacity: 0, pointerEvents: 'none' }}
-              className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#111113]/18 bg-[#FAF9F5]/94 px-2.5 py-2 will-change-[transform,opacity] sm:flex-col sm:items-end sm:px-3"
+              className="arch-surface-light flex shrink-0 flex-wrap items-center justify-between gap-2 px-2.5 py-2 will-change-[transform,opacity] sm:flex-col sm:items-end sm:px-3"
             >
               {githubBadges}
               {selectorControls}

@@ -1,4 +1,4 @@
-import { ExternalLink, Pause, Play } from 'lucide-react';
+import { ArrowRight, ExternalLink, Pause, Play } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../context/PreferencesContext';
@@ -119,6 +119,7 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
   const roleLineRef = useRef<HTMLParagraphElement | null>(null);
   const bioRef = useRef<HTMLParagraphElement | null>(null);
   const metricItemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const ctaRowRef = useRef<HTMLDivElement | null>(null);
   const architectureRef = useRef<HTMLDivElement | null>(null);
   const liveDemoRef = useRef<HTMLDivElement | null>(null);
 
@@ -311,6 +312,16 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
       });
     });
 
+    // 4b. Action CTA Row (0.42 -> 0.50)
+    applyStaggerReveal(ctaRowRef.current, p, 0.42, 0.50, {
+      offsetY: 14,
+      exitStart: 0.80,
+      exitEnd: 0.92,
+      driftX: driftX * 0.45,
+      driftY: driftY * 0.35,
+      interactive: true,
+    });
+
     // 5. Asymmetric Right Column: End-to-End Architecture Blueprint & Live Demo Spotlight
     applyStaggerReveal(architectureRef.current, p, 0.50, 0.60, {
       offsetX: 16,
@@ -374,19 +385,21 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
       <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
         {/* LEFT COLUMN (7 cols): Asymmetric Editorial Typography, Bio, 4 Metrics & CTAs */}
         <div className="relative lg:col-span-7">
-          {/* Localized Soft Editorial Gradient Scrim for WCAG AA Legibility (NO heavy glass card) */}
+          {/* Localized Architectural Parchment Scrim for WCAG AAA Legibility */}
           <div
             ref={leftScrimRef}
             aria-hidden="true"
             style={prefersReducedMotion ? undefined : { opacity: 0 }}
-            className="pointer-events-none absolute -inset-x-4 -inset-y-4 -z-10 rounded-lg sm:-inset-x-6 sm:-inset-y-5"
+            className="pointer-events-none absolute -inset-x-4 -inset-y-4 -z-10 rounded-[8px] sm:-inset-x-6 sm:-inset-y-5"
           >
             <div
-              className="h-full w-full rounded-lg"
+              className="h-full w-full rounded-[8px] border border-[#111113]/12 backdrop-blur-[8px]"
               style={{
                 background:
-                  'linear-gradient(125deg, rgba(247, 246, 242, 0.94) 0%, rgba(247, 246, 242, 0.88) 64%, rgba(247, 246, 242, 0.62) 100%)',
-                borderLeft: '2px solid rgba(15, 118, 110, 0.45)',
+                  'linear-gradient(125deg, rgba(247, 246, 242, 0.96) 0%, rgba(247, 246, 242, 0.90) 68%, rgba(247, 246, 242, 0.72) 100%)',
+                borderLeft: '2px solid #0F766E',
+                boxShadow:
+                  '0 18px 42px -24px rgba(17, 17, 19, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75)',
               }}
             />
           </div>
@@ -396,22 +409,22 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
             <div
               ref={eyebrowRef}
               style={prefersReducedMotion ? undefined : { opacity: 0 }}
-              className="inline-flex items-center gap-2 will-change-[transform,opacity]"
+              className="inline-flex items-center gap-2.5 will-change-[transform,opacity]"
             >
               <img
                 src={avatarSrc}
                 alt={fullName}
-                width={22}
-                height={22}
+                width={24}
+                height={24}
                 decoding="async"
                 onError={() => {
                   if (avatarSrc !== AVATAR_GITHUB_FALLBACK) {
                     setAvatarSrc(AVATAR_GITHUB_FALLBACK);
                   }
                 }}
-                className="size-5.5 rounded-full border border-[#111113]/20 object-cover"
+                className="size-6 rounded-[4px] border border-[#111113]/20 object-cover"
               />
-              <span className="editorial-eyebrow text-[11px] font-bold text-[#0F766E]">
+              <span className="editorial-eyebrow text-[11px] font-bold text-[#0F5E57]">
                 {t.hero.eyebrow}
               </span>
             </div>
@@ -423,12 +436,12 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
                   ? undefined
                   : { opacity: 0, transform: 'scaleX(0)', transformOrigin: '0% 50%' }
               }
-              className="h-px flex-1 bg-[#111113]/25 will-change-[transform,opacity]"
+              className="h-px flex-1 bg-[#111113]/22 will-change-[transform,opacity]"
             />
           </div>
 
           {/* 2. Independent 2-Line Display Headline (Clip-Path Mask + Upward Reveal) */}
-          <h1 className="editorial-display mt-3 text-[1.85rem] font-extrabold text-[#111113] sm:text-5xl lg:text-[3.35rem]">
+          <h1 className="editorial-display mt-3 text-[2rem] font-extrabold tracking-[-0.035em] text-[#111113] sm:text-5xl lg:text-[3.45rem]">
             <span
               ref={headlineLine1Ref}
               style={prefersReducedMotion ? undefined : { opacity: 0 }}
@@ -449,9 +462,13 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
           <p
             ref={roleLineRef}
             style={prefersReducedMotion ? undefined : { opacity: 0 }}
-            className="mt-2 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#2F333A] uppercase will-change-[transform,opacity]"
+            className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] font-semibold tracking-[0.11em] text-[#2F333A] uppercase will-change-[transform,opacity]"
           >
-            @{PROFILE.handle} · {pick(PROFILE.roleTitles.all)} · {t.hero.liveStatus}
+            <span className="text-[#111113]">@{PROFILE.handle}</span>
+            <span aria-hidden="true" className="text-[#0F766E]">/</span>
+            <span>{pick(PROFILE.roleTitles.all)}</span>
+            <span aria-hidden="true" className="text-[#0F766E]">/</span>
+            <span className="text-[#0F5E57]">{t.hero.liveStatus}</span>
           </p>
 
           {/* 3. Full Bio Paragraph — Unclamped so full copy reads cleanly on Desktop & Mobile */}
@@ -480,7 +497,7 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
                   idx % 2 === 1 ? 'border-l border-[#111113]/14' : ''
                 } ${idx >= 2 ? 'border-t border-[#111113]/14 sm:border-t-0 sm:border-l' : ''}`}
               >
-                <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#525866]">
+                <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#525866] tabular-nums">
                   0{idx + 1}
                 </span>
                 <span className="font-display mt-0.5 block text-xl font-extrabold tracking-tight tabular-nums text-[#111113] sm:text-2xl">
@@ -491,12 +508,36 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
                     reducedMotion={prefersReducedMotion}
                   />
                 </span>
-                <span className="mt-0.5 block font-mono text-[10px] font-semibold tracking-[0.06em] text-[#2F333A]">
+                <span className="mt-0.5 block font-mono text-[10px] font-semibold tracking-[0.05em] text-[#2F333A]">
                   {pick(metric.label)}
                 </span>
               </li>
             ))}
           </ul>
+
+          {/* 4b. Architectural Action Row */}
+          <div
+            ref={ctaRowRef}
+            style={initialHiddenStyle}
+            className="mt-4 flex flex-wrap items-center gap-2.5 will-change-[transform,opacity]"
+          >
+            <a
+              href="#projects"
+              className="group/cta inline-flex min-h-9 items-center gap-2 rounded-[4px] border border-[#111113] bg-[#111113] px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.06em] text-[#F7F6F2] uppercase transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E]"
+            >
+              <span>{t.hero.exploreProjects}</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:translate-x-1 motion-reduce:transition-none"
+              />
+            </a>
+            <a
+              href="#contact"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-[4px] border border-[#111113]/25 bg-white/90 px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.06em] text-[#111113] uppercase transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F5E57]"
+            >
+              <span>{t.hero.contactCta}</span>
+            </a>
+          </div>
         </div>
 
         {/* RIGHT COLUMN (5 cols): Editorial Asymmetric Offset — Product Architecture + Live Demo Spotlight */}
@@ -518,11 +559,11 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
               className="min-w-0 will-change-[transform,opacity]"
             >
               <SpotlightTiltCard
-                maxTilt={1.8}
-                className="relative flex flex-col justify-between rounded-lg border border-[#111113]/18 bg-[#F7F6F2]/94 p-3 text-[#111113]"
+                maxTilt={1.6}
+                className="arch-surface-light relative flex flex-col justify-between p-3 text-[#111113]"
               >
                 <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#111113]/12 pb-1.5 font-mono text-[10.5px]">
-                  <span className="font-bold tracking-[0.14em] text-[#0F766E] uppercase">
+                  <span className="font-bold tracking-[0.14em] text-[#0F5E57] uppercase">
                     {t.hero.featuredShowcaseLabel}
                   </span>
                   <div className="flex items-center gap-2">
@@ -533,7 +574,16 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
                       <button
                         type="button"
                         onClick={() => setIsShowcasePaused((prev) => !prev)}
-                        className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded border border-[#111113]/20 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#2F333A] transition-colors duration-150 hover:border-[#0F766E] hover:text-[#0F766E]"
+                        aria-label={
+                          isShowcasePaused
+                            ? lang === 'vi'
+                              ? 'Tiếp tục trình chiếu demo'
+                              : 'Resume demo showcase'
+                            : lang === 'vi'
+                              ? 'Tạm dừng trình chiếu demo'
+                              : 'Pause demo showcase'
+                        }
+                        className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-[4px] border border-[#111113]/20 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#2F333A] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:text-[#0F5E57]"
                       >
                         {isShowcasePaused ? (
                           <>
@@ -690,9 +740,12 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
           ref={telemetryPillRef}
           aria-hidden="true"
           style={{ opacity: 0.94, transform: 'translate3d(24px, 72px, 0px)' }}
-          className="pointer-events-none absolute left-0 top-0 z-20 inline-flex items-center gap-2 rounded border border-[#111113]/20 bg-[#111113]/86 px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.15em] text-[#F7F6F2] uppercase will-change-[transform,opacity]"
+          className="pointer-events-none absolute left-0 top-0 z-20 inline-flex items-center gap-2 rounded-[4px] border border-white/16 bg-[#111113]/88 px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.15em] text-[#F7F6F2] uppercase backdrop-blur-md will-change-[transform,opacity]"
         >
-          <span className="size-1.5 shrink-0 rounded-full bg-[#14B8A6]" />
+          <span className="relative flex size-2 shrink-0 items-center justify-center">
+            <span className="animate-pulse-ring absolute inset-0 rounded-full bg-[#2DD4BF]/60" />
+            <span className="relative size-1.5 rounded-full bg-[#2DD4BF]" />
+          </span>
           <span>{t.hero.eyebrow}</span>
         </div>
 
@@ -702,7 +755,7 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center will-change-[transform,opacity]"
         >
-          <div className="inline-flex items-center gap-2 rounded border border-[#111113]/20 bg-[#F7F6F2]/92 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#111113] uppercase">
+          <div className="inline-flex items-center gap-2 rounded-[4px] border border-[#111113]/18 bg-[#F7F6F2]/94 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#111113] uppercase shadow-xs backdrop-blur-md">
             <span>{t.hero.scrollCue}</span>
             <span aria-hidden="true" className="text-[#0F766E]">
               ↓

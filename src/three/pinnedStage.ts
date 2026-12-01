@@ -79,6 +79,7 @@ export function mountPinnedStage({
       canvas,
       antialias: true,
       alpha: false,
+      stencil: false,
       powerPreference: 'high-performance',
     });
   } catch {
@@ -101,13 +102,20 @@ export function mountPinnedStage({
   const resize = () => {
     width = Math.max(1, canvas.clientWidth || window.innerWidth);
     height = Math.max(1, canvas.clientHeight || window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
     renderer.setSize(width, height, false);
     stage.camera.aspect = width / height;
     stage.camera.updateProjectionMatrix();
     stage.resize?.(width, height);
   };
   resize();
+
+  // Warm up initial scene shaders before the first visible animation frame
+  try {
+    renderer.compile(stage.scene, stage.camera);
+  } catch {
+    // Non-fatal if scene compiles lazily on first render
+  }
 
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(canvas);
@@ -213,10 +221,18 @@ export function mountPinnedStage({
     stop();
   };
   const onContextRestored = () => {
-    if (visible) start();
+    if (visible && !document.hidden) start();
+  };
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      stop();
+    } else if (visible) {
+      start();
+    }
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   return () => {
     stop();
@@ -227,6 +243,7 @@ export function mountPinnedStage({
     window.removeEventListener('resize', resize);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     stage.dispose();
     renderer.renderLists.dispose();
     renderer.dispose();
@@ -250,18 +267,23 @@ export const easeInOutCubic = (t: number) => {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 };
 
-/** Disposes geometries, materials and textures in a scene graph. */
+/** Disposes geometries, materials and textures in a scene graph (preserving shared GLB-cached resources). */
 export function disposeObjectTree(root: {
   traverse: (cb: (obj: unknown) => void) => void;
 }): void {
   root.traverse((obj) => {
     const mesh = obj as {
-      geometry?: { dispose: () => void };
+      geometry?: { userData?: Record<string, unknown>; dispose: () => void };
       material?: unknown;
     };
-    mesh.geometry?.dispose();
+    if (mesh.geometry && !mesh.geometry.userData?.__glbCached) {
+      mesh.geometry.dispose();
+    }
     const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
-    for (const mat of materials as Array<Record<string, unknown> & { dispose: () => void }>) {
+    for (const mat of materials as Array<
+      Record<string, unknown> & { userData?: Record<string, unknown>; dispose: () => void }
+    >) {
+      if (mat.userData?.__glbCached) continue;
       for (const value of Object.values(mat)) {
         if (
           value &&
@@ -270,7 +292,10 @@ export function disposeObjectTree(root: {
           'dispose' in value &&
           typeof value.dispose === 'function'
         ) {
-          value.dispose();
+          const tex = value as { userData?: Record<string, unknown>; dispose: () => void };
+          if (!tex.userData?.__glbCached) {
+            tex.dispose();
+          }
         }
       }
       mat.dispose();

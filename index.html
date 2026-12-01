@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="light" />
-    <link rel="preload" href="/assets/chapters/office_hq.glb" as="fetch" crossorigin fetchpriority="high" />
-    <link rel="preload" href="/assets/chapters/sunset_ocean_sky_equirect.jpg" as="image" crossorigin fetchpriority="high" />
+    <meta name="theme-color" content="#111113" />
+    <meta name="robots" content="index, follow" />
     <script>
       try {
         var storedLang = localStorage.getItem('portfolio-lang');
@@ -20,12 +20,32 @@
       name="description"
       content="Portfolio of Nguyen Duy Khuong (Nguyễn Duy Khương) — Full-Stack &amp; DevOps Engineer specializing in React 19, Next.js 16, Spring Boot 4, Laravel 12, Linux HA Infrastructure, and Google Gemini AI Integration."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Nguyen Duy Khuong — Full-Stack &amp; DevOps Engineer" />
+    <meta
+      property="og:description"
+      content="Portfolio of Nguyen Duy Khuong — Full-Stack &amp; DevOps Engineer specializing in React 19, Next.js 16, Spring Boot 4, Laravel 12, Linux HA Infrastructure, and Google Gemini AI."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nguyen Duy Khuong — Full-Stack &amp; DevOps Engineer" />
+    <meta
+      name="twitter:description"
+      content="Full-Stack &amp; DevOps Engineer — React 19, Next.js 16, Spring Boot 4, Laravel 12, Linux HA &amp; Gemini AI."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

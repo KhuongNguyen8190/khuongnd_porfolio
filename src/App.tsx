@@ -1,15 +1,43 @@
 import { MotionConfig, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BootPreloader } from './components/BootPreloader';
-import { ChapterArsenal } from './components/ChapterArsenal';
-import { ChapterBattleground } from './components/ChapterBattleground';
-import { ChapterSkills } from './components/ChapterSkills';
-import { FooterSection } from './components/FooterSection';
-import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
-import { ScrollyWebGLCanvas } from './components/ScrollyWebGLCanvas';
 import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
 import { SECTION_IDS, type ChapterId } from './types/portfolio';
+
+const loadScrollyWebGLCanvas = () => import('./components/ScrollyWebGLCanvas');
+const loadHeroSection = () => import('./components/HeroSection');
+const loadChapterBattleground = () => import('./components/ChapterBattleground');
+const loadChapterSkills = () => import('./components/ChapterSkills');
+const loadChapterArsenal = () => import('./components/ChapterArsenal');
+const loadFooterSection = () => import('./components/FooterSection');
+
+const ScrollyWebGLCanvas = lazy(loadScrollyWebGLCanvas);
+const HeroSection = lazy(loadHeroSection);
+const ChapterBattleground = lazy(loadChapterBattleground);
+const ChapterSkills = lazy(loadChapterSkills);
+const ChapterArsenal = lazy(loadChapterArsenal);
+const FooterSection = lazy(loadFooterSection);
+
+const CHAPTER_CHUNK_LOADERS = [
+  loadHeroSection,
+  loadChapterBattleground,
+  loadChapterSkills,
+  loadChapterArsenal,
+  loadFooterSection,
+] as const;
+
+const prefetchedChunks = new Set<number>();
+
+function prefetchChapterChunk(index: number): void {
+  if (index < 0 || index >= CHAPTER_CHUNK_LOADERS.length || prefetchedChunks.has(index)) {
+    return;
+  }
+  prefetchedChunks.add(index);
+  void CHAPTER_CHUNK_LOADERS[index]?.().catch(() => {
+    prefetchedChunks.delete(index);
+  });
+}
 
 interface SlideMeta {
   id: ChapterId;
@@ -132,13 +160,16 @@ function PortfolioShell() {
     [goToSlide],
   );
 
-  // Smooth 120fps rAF loop for virtual slide scrubbing (zero React re-renders)
+  // Demand-driven 120fps rAF loop for virtual slide scrubbing (zero idle CPU, zero React re-renders)
+  const wakeScrubLoopRef = useRef<() => void>(() => {});
+
   useEffect(() => {
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime = 0;
 
     const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      rafId = 0;
+      const dt = lastTime === 0 ? 1 / 60 : Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
       const idx = activeSlideRef.current;
@@ -152,12 +183,48 @@ function PortfolioShell() {
         syncSlideDom(idx, snapped);
       }
 
+      if (Math.abs(targetProgressRef.current - currentProgressRef.current) >= 0.0002) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        lastTime = 0;
+      }
+    };
+
+    wakeScrubLoopRef.current = () => {
+      if (rafId !== 0) return;
+      lastTime = 0;
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      wakeScrubLoopRef.current = () => {};
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
   }, [syncSlideDom]);
+
+  // Prefetch next chapter JS chunks & warm 3D GLB/texture caches for instant chapter transitions
+  const handlePreloadReady = useCallback(() => {
+    void loadScrollyWebGLCanvas().catch(() => undefined);
+    prefetchChapterChunk(activeSlideRef.current);
+    prefetchChapterChunk(activeSlideRef.current + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!preloaderDone) return;
+    prefetchChapterChunk(activeSlide);
+    prefetchChapterChunk(activeSlide + 1);
+    prefetchChapterChunk(activeSlide - 1);
+
+    void import('./three/gltfTransitionScenes')
+      .then(({ preloadChapterAssets, startIdleAssetPreload }) => {
+        preloadChapterAssets(activeSlide);
+        if (activeSlide + 1 < SLIDES.length) {
+          preloadChapterAssets(activeSlide + 1);
+        }
+        startIdleAssetPreload(activeSlide);
+      })
+      .catch(() => undefined);
+  }, [preloaderDone, activeSlide]);
 
   // Wheel, Touch, Keyboard, Hash & Custom Slide Navigation
   useEffect(() => {
@@ -186,12 +253,14 @@ function PortfolioShell() {
 
       if (nextTarget > 1) {
         targetProgressRef.current = 1;
+        wakeScrubLoopRef.current();
         edgeAccumRef.current += deltaY;
         if (currentProgressRef.current > 0.96 && edgeAccumRef.current > 70 && idx < SLIDES.length - 1) {
           goToSlide(idx + 1, 0);
         }
       } else if (nextTarget < 0) {
         targetProgressRef.current = 0;
+        wakeScrubLoopRef.current();
         edgeAccumRef.current += deltaY;
         if (currentProgressRef.current < 0.04 && edgeAccumRef.current < -70 && idx > 0) {
           const prevMeta = SLIDES[idx - 1];
@@ -200,6 +269,7 @@ function PortfolioShell() {
       } else {
         edgeAccumRef.current = 0;
         targetProgressRef.current = nextTarget;
+        wakeScrubLoopRef.current();
       }
     };
 
@@ -236,6 +306,7 @@ function PortfolioShell() {
         const meta = SLIDES[idx];
         if (meta?.hasScrub && targetProgressRef.current < 0.98) {
           targetProgressRef.current = Math.min(1, targetProgressRef.current + 0.16);
+          wakeScrubLoopRef.current();
         } else if (idx < SLIDES.length - 1) {
           goToSlide(idx + 1, 0);
         }
@@ -245,6 +316,7 @@ function PortfolioShell() {
         const meta = SLIDES[idx];
         if (meta?.hasScrub && targetProgressRef.current > 0.02) {
           targetProgressRef.current = Math.max(0, targetProgressRef.current - 0.16);
+          wakeScrubLoopRef.current();
         } else if (idx > 0) {
           const prevMeta = SLIDES[idx - 1];
           goToSlide(idx - 1, prevMeta?.hasScrub ? 1 : 0);
@@ -281,6 +353,8 @@ function PortfolioShell() {
         if (detail.immediate) {
           currentProgressRef.current = clamped;
           syncSlideDom(activeSlideRef.current, clamped);
+        } else {
+          wakeScrubLoopRef.current();
         }
       }
     };
@@ -340,19 +414,25 @@ function PortfolioShell() {
         {t.skipToContent}
       </a>
 
-      <BootPreloader done={preloaderDone} onComplete={() => setPreloaderDone(true)} />
+      <BootPreloader
+        done={preloaderDone}
+        onComplete={() => setPreloaderDone(true)}
+        onPreloadReady={handlePreloadReady}
+      />
 
       {preloaderDone && (
-        <ScrollyWebGLCanvas
-          activeSection={activeSection}
-          sceneState={{
-            activeChapter: activeSection,
-            activeBeatIndex,
-            aiopsSimPhase,
-            hoveredProjectIndex,
-            preloaderDone,
-          }}
-        />
+        <Suspense fallback={null}>
+          <ScrollyWebGLCanvas
+            activeSection={activeSection}
+            sceneState={{
+              activeChapter: activeSection,
+              activeBeatIndex,
+              aiopsSimPhase,
+              hoveredProjectIndex,
+              preloaderDone,
+            }}
+          />
+        </Suspense>
       )}
 
       <Navbar activeSection={activeSection} onNavigate={navigateToChapter} />
@@ -382,7 +462,7 @@ function PortfolioShell() {
               }}
               className="slide-stage-host fixed inset-0 h-dvh w-full overflow-hidden will-change-[transform,opacity]"
             >
-              {preloaderDone && isActive ? node : null}
+              {preloaderDone && isActive ? <Suspense fallback={null}>{node}</Suspense> : null}
             </div>
           );
         })}

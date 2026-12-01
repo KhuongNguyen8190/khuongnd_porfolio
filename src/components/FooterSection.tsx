@@ -10,6 +10,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Printer,
   Trophy,
 } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
@@ -273,8 +274,8 @@ export function FooterSection() {
           style={{ opacity: 0 }}
           className="pointer-events-none absolute inset-x-0 top-20 z-20 flex flex-col items-center px-4 text-center will-change-[transform,opacity] sm:top-24"
         >
-          <div className="max-w-2xl border-b border-[#111113]/15 bg-[#F7F6F2]/76 px-6 py-3.5 backdrop-blur-sm">
-            <span className="block font-mono text-[10.5px] font-bold tracking-[0.2em] text-[#0F766E] uppercase">
+          <div className="arch-surface-light max-w-2xl px-6 py-3.5">
+            <span className="block font-mono text-[10.5px] font-bold tracking-[0.2em] text-[#0F5E57] uppercase">
               {lang === 'vi' ? '05 · NƯỚC ĐI CHIẾN LƯỢC' : '05 · STRATEGIC MOVE'}
             </span>
             <p className="editorial-display mt-1 text-balance text-2xl font-extrabold tracking-tight text-[#111113] sm:text-4xl">
@@ -342,7 +343,7 @@ export function FooterSection() {
                     onClick={handleCopyEmail}
                     data-copied={copyStatus === 'copied' ? '' : undefined}
                     data-failed={copyStatus === 'failed' ? '' : undefined}
-                    className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[2px] border border-[#111113] bg-[#111113] px-3.5 py-2 text-xs font-semibold text-[#F7F6F2] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                    className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[4px] border border-[#111113] bg-[#111113] px-3.5 py-2 text-xs font-semibold text-[#F7F6F2] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
                   >
                     <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                     <span className="font-mono text-[11.5px] tracking-tight">
@@ -375,7 +376,7 @@ export function FooterSection() {
                 {/* Phone / Zalo Direct Link */}
                 <a
                   href={`tel:${PROFILE.phone}`}
-                  className="group inline-flex min-h-10 items-center gap-2 rounded-[2px] border border-[#111113]/25 bg-[#F7F6F2]/90 px-3.5 py-2 text-xs font-semibold text-[#111113] transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                  className="group inline-flex min-h-10 items-center gap-2 rounded-[4px] border border-[#111113]/25 bg-[#F7F6F2]/94 px-3.5 py-2 text-xs font-semibold text-[#111113] backdrop-blur-xs transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F5E57] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
                 >
                   <Phone className="size-3.5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                   <span className="font-mono text-[11.5px] font-bold tabular-nums">
@@ -391,7 +392,7 @@ export function FooterSection() {
                   href={PROFILE.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex min-h-10 items-center gap-1.5 rounded-[2px] border border-[#111113]/25 bg-[#F7F6F2]/90 px-3.5 py-2 text-xs font-semibold text-[#111113] transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+                  className="group inline-flex min-h-10 items-center gap-1.5 rounded-[4px] border border-[#111113]/25 bg-[#F7F6F2]/94 px-3.5 py-2 text-xs font-semibold text-[#111113] backdrop-blur-xs transition-[border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F5E57] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
                 >
                   <GitBranch className="size-3.5 shrink-0 text-[#0F766E]" aria-hidden="true" />
                   <span className="font-mono text-[11.5px] font-bold">
@@ -421,7 +422,7 @@ export function FooterSection() {
 
               <ul
                 role="list"
-                className="divide-y divide-[#111113]/14 border-y border-[#111113]/14 bg-[#F7F6F2]/72"
+                className="divide-y divide-[#111113]/14 border-y border-[#111113]/16 bg-[#F7F6F2]/88 backdrop-blur-sm"
               >
                 {EDUCATION_LIST.map((edu) => {
                   const displayPeriod = edu.periodLocalized
@@ -491,7 +492,7 @@ export function FooterSection() {
 
                 <ul
                   role="list"
-                  className="divide-y divide-[#111113]/14 border-y border-[#111113]/14 bg-[#F7F6F2]/72"
+                  className="divide-y divide-[#111113]/14 border-y border-[#111113]/16 bg-[#F7F6F2]/88 backdrop-blur-sm"
                 >
                   {HOBBIES_LIST.map((hobby) => {
                     const HobbyIcon = HOBBY_ICONS[hobby.icon];
@@ -534,9 +535,19 @@ export function FooterSection() {
             className="flex flex-wrap items-center justify-between gap-3 border-t border-[#111113]/18 pt-3 text-xs text-[#2F333A] will-change-[transform,opacity]"
           >
             <p className="font-medium">{t.footer.copyright}</p>
-            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#111113] uppercase">
-              Full-Stack · DevOps · AI
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="no-print inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#111113]/20 bg-[#F7F6F2]/92 px-2.5 py-1 font-mono text-[10.5px] font-semibold tracking-[0.06em] text-[#111113] uppercase transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-white hover:text-[#0F5E57]"
+              >
+                <Printer className="size-3 shrink-0 text-[#0F766E]" aria-hidden="true" />
+                <span>{t.footer.printAction}</span>
+              </button>
+              <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[#111113] uppercase">
+                Full-Stack · DevOps · AI
+              </span>
+            </div>
           </div>
         </div>
       </div>

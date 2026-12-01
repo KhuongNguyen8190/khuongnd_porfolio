@@ -277,10 +277,10 @@ export function ChapterBattleground({
                     type="button"
                     onClick={() => handleSelectPillar(index)}
                     aria-current={isActive ? 'step' : undefined}
-                    className={`group relative block w-full cursor-pointer py-3.5 pl-4 pr-2 text-left transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF] sm:py-4 sm:pl-5 sm:pr-3 ${
+                    className={`group relative block w-full cursor-pointer py-3.5 pl-4 pr-3 text-left transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2DD4BF] sm:py-4 sm:pl-5 sm:pr-4 ${
                       isActive
-                        ? 'bg-white/[0.045]'
-                        : 'bg-transparent hover:bg-white/[0.025]'
+                        ? 'bg-[#2DD4BF]/[0.06]'
+                        : 'bg-transparent hover:bg-white/[0.03]'
                     }`}
                   >
                     {/* Active 2px left architectural accent rule */}
@@ -291,11 +291,11 @@ export function ChapterBattleground({
                       }`}
                     />
 
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
                       <div className="flex items-baseline gap-3">
                         <span
                           className={`font-mono text-xs font-bold tracking-[0.14em] tabular-nums transition-colors duration-200 ${
-                            isActive ? 'text-[#5EEAD4]' : 'text-[#94A3B8]'
+                            isActive ? 'text-[#5EEAD4]' : 'text-[#B4BCCB]'
                           }`}
                         >
                           {pillar.index}
@@ -305,12 +305,18 @@ export function ChapterBattleground({
                         </h3>
                       </div>
 
-                      <span className="font-mono text-[11px] font-semibold tracking-[0.06em] tabular-nums text-[#5EEAD4]">
+                      <span
+                        className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.06em] tabular-nums transition-colors duration-200 ${
+                          isActive
+                            ? 'border-[#2DD4BF]/40 bg-[#0F766E]/25 text-[#5EEAD4]'
+                            : 'border-white/14 bg-white/[0.04] text-[#CBD5E1]'
+                        }`}
+                      >
                         {pillar.metric}
                       </span>
                     </div>
 
-                    <p className="mt-1.5 pl-7 text-xs leading-relaxed text-[#CBD5E1] sm:text-[13.5px]">
+                    <p className="mt-1.5 pl-7 text-xs leading-relaxed text-[#D8DEE9] sm:text-[13.5px]">
                       {pick(pillar.summary)}
                     </p>
 
@@ -321,7 +327,7 @@ export function ChapterBattleground({
                       {pillar.tags.map((tag) => (
                         <li
                           key={tag}
-                          className="rounded-[2px] border border-white/14 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.05em] text-[#E2E8F0]"
+                          className="rounded-[4px] border border-white/16 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.05em] text-[#E2E8F0]"
                         >
                           {tag}
                         </li>
@@ -354,7 +360,7 @@ export function ChapterBattleground({
       id="battleground"
       ref={sectionRef}
       aria-label={t.battleground.title}
-      className="relative z-10 h-dvh w-full scroll-mt-16 bg-[#0F1926] text-[#F7F6F2]"
+      className="relative z-10 h-dvh w-full scroll-mt-16 bg-[#111113] text-[#F7F6F2]"
     >
       <div className="relative flex h-dvh w-full items-center overflow-hidden pt-16 pb-4">
         <canvas
@@ -370,7 +376,7 @@ export function ChapterBattleground({
           style={{
             opacity: 0,
             background:
-              'linear-gradient(100deg, rgba(14, 17, 22, 0.90) 0%, rgba(14, 17, 22, 0.84) 55%, rgba(14, 17, 22, 0.88) 100%)',
+              'linear-gradient(100deg, rgba(17, 17, 19, 0.92) 0%, rgba(17, 17, 19, 0.84) 55%, rgba(17, 17, 19, 0.90) 100%)',
           }}
           className="pointer-events-none absolute inset-0 z-10 will-change-[opacity]"
         />

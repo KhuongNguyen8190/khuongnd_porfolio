@@ -16,6 +16,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
+  disposeObjectTree,
   easeInOutCubic,
   type PinnedStageContext,
   type PinnedStageFrame,
@@ -39,27 +40,214 @@ export function getSharedGLTFLoader(): GLTFLoader {
 
 const modelCache = new Map<string, Group>();
 const inFlightLoads = new Map<string, Promise<Group>>();
+const warmedImages = new Set<string>();
 
-export async function loadGLBModel(url: string): Promise<Group> {
+function markCachedResources(root: Group): void {
+  root.traverse((obj) => {
+    const mesh = obj as {
+      geometry?: { userData?: Record<string, unknown> };
+      material?: unknown;
+    };
+    if (mesh.geometry) {
+      mesh.geometry.userData = mesh.geometry.userData ?? {};
+      mesh.geometry.userData.__glbCached = true;
+    }
+    const materials = Array.isArray(mesh.material)
+      ? mesh.material
+      : mesh.material
+        ? [mesh.material]
+        : [];
+    for (const mat of materials as Array<
+      Record<string, unknown> & { userData?: Record<string, unknown> }
+    >) {
+      mat.userData = mat.userData ?? {};
+      mat.userData.__glbCached = true;
+      for (const value of Object.values(mat)) {
+        if (value && typeof value === 'object' && 'isTexture' in value) {
+          const tex = value as { userData?: Record<string, unknown> };
+          tex.userData = tex.userData ?? {};
+          tex.userData.__glbCached = true;
+        }
+      }
+    }
+  });
+}
+
+function fetchAndCacheGLB(url: string): Promise<Group> {
   const cached = modelCache.get(url);
   if (cached) {
-    return cloneSkeleton(cached) as Group;
+    return Promise.resolve(cached);
   }
   let pending = inFlightLoads.get(url);
   if (!pending) {
     const loader = getSharedGLTFLoader();
-    pending = loader.loadAsync(url).then((gltf) => {
-      modelCache.set(url, gltf.scene);
-      inFlightLoads.delete(url);
-      return gltf.scene;
-    }).catch((err) => {
-      inFlightLoads.delete(url);
-      throw err;
-    });
+    pending = loader
+      .loadAsync(url)
+      .then((gltf) => {
+        markCachedResources(gltf.scene);
+        modelCache.set(url, gltf.scene);
+        inFlightLoads.delete(url);
+        return gltf.scene;
+      })
+      .catch((err) => {
+        inFlightLoads.delete(url);
+        throw err;
+      });
     inFlightLoads.set(url, pending);
   }
-  const scene = await pending;
+  return pending;
+}
+
+export async function loadGLBModel(url: string): Promise<Group> {
+  const scene = await fetchAndCacheGLB(url);
   return cloneSkeleton(scene) as Group;
+}
+
+/** Preloads a GLB into the in-memory cache without cloning it yet. */
+export function preloadGLBAsset(url: string): Promise<void> {
+  if (modelCache.has(url)) return Promise.resolve();
+  return fetchAndCacheGLB(url)
+    .then(() => undefined)
+    .catch(() => undefined);
+}
+
+/** Warms the browser HTTP cache for a 3D texture image at low priority. */
+export function preloadImageAsset(url: string): Promise<void> {
+  if (typeof window === 'undefined' || warmedImages.has(url)) {
+    return Promise.resolve();
+  }
+  warmedImages.add(url);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
+interface ChapterAssetManifest {
+  glbs: readonly string[];
+  images: readonly string[];
+}
+
+const CHAPTER_ASSET_MANIFESTS: readonly ChapterAssetManifest[] = [
+  // 0: Hero / Prologue (bugattiHighwayScene)
+  {
+    glbs: [
+      '/assets/chapters/highway_props.glb',
+      '/assets/chapters/ferrari_sf90_clean.glb',
+      '/assets/chapters/buildings_skyline.glb',
+    ],
+    images: [
+      '/assets/chapters/ferrari_realistic_sky.jpg',
+      '/assets/chapters/wet_road_albedo.jpg',
+      '/assets/chapters/wet_road_normal.jpg',
+      '/assets/chapters/wet_road_roughness.jpg',
+    ],
+  },
+  // 1: Battleground (desktopZoomScene)
+  {
+    glbs: ['/assets/chapters/noc_workstation.glb'],
+    images: [],
+  },
+  // 2: Skills (planeFlybyScene)
+  {
+    glbs: ['/assets/chapters/rocket_launch.glb'],
+    images: [],
+  },
+  // 3: Projects / Arsenal (airlinerCruiseScene)
+  {
+    glbs: [
+      '/assets/chapters/seasky_mountains.glb',
+      '/assets/chapters/cruise_ship_hull.glb',
+      '/assets/chapters/airliner.glb',
+    ],
+    images: [
+      '/assets/chapters/seasky_sky_equirect.jpg',
+      '/assets/chapters/seasky_snow_diffuse.jpg',
+      '/assets/chapters/seasky_rock_normal.jpg',
+    ],
+  },
+  // 4: Contact / Footer (SofaLoungeBackdrop)
+  {
+    glbs: [
+      '/assets/chapters/lounge_interior.glb',
+      '/assets/chapters/chess_set_opt.glb',
+      '/assets/chapters/sofa_set.glb',
+    ],
+    images: [],
+  },
+];
+
+function scheduleIdleStep(cb: () => void, delayMs = 120): void {
+  if (typeof window === 'undefined') return;
+  const win = window as Window & {
+    requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(cb, { timeout: 1200 });
+  } else {
+    window.setTimeout(cb, delayMs);
+  }
+}
+
+let idlePreloadRunning = false;
+
+/**
+ * Proactively preloads GLB models & textures for a specific chapter (and optionally queues the rest in idle time).
+ */
+export function preloadChapterAssets(chapterIndex: number): void {
+  const manifest = CHAPTER_ASSET_MANIFESTS[chapterIndex];
+  if (!manifest) return;
+  for (const img of manifest.images) {
+    void preloadImageAsset(img);
+  }
+  for (const glb of manifest.glbs) {
+    void preloadGLBAsset(glb);
+  }
+}
+
+/**
+ * Sequentially warms all remaining chapter GLBs and textures during browser idle windows
+ * so chapter transitions appear instantly with zero frame-drop or pop-in.
+ */
+export function startIdleAssetPreload(priorityIndex = 0): void {
+  if (typeof window === 'undefined' || idlePreloadRunning) return;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return;
+
+  idlePreloadRunning = true;
+  const orderedIndices: number[] = [];
+  for (let offset = 0; offset < CHAPTER_ASSET_MANIFESTS.length; offset += 1) {
+    orderedIndices.push((priorityIndex + offset) % CHAPTER_ASSET_MANIFESTS.length);
+  }
+
+  const queue: Array<() => Promise<void>> = [];
+  for (const idx of orderedIndices) {
+    const manifest = CHAPTER_ASSET_MANIFESTS[idx];
+    if (!manifest) continue;
+    for (const img of manifest.images) {
+      queue.push(() => preloadImageAsset(img));
+    }
+    for (const glb of manifest.glbs) {
+      queue.push(() => preloadGLBAsset(glb));
+    }
+  }
+
+  const runNext = () => {
+    const task = queue.shift();
+    if (!task) {
+      idlePreloadRunning = false;
+      return;
+    }
+    void task().finally(() => {
+      scheduleIdleStep(runNext, 90);
+    });
+  };
+
+  scheduleIdleStep(runNext, 180);
 }
 
 /* ------------------------------------------------------------------ */
@@ -233,6 +421,7 @@ export function createLaptopTransitionScene(_ctx: PinnedStageContext): PinnedSta
 
   const dispose = () => {
     isDisposed = true;
+    disposeObjectTree(laptopPivot);
   };
 
   return { scene, camera, update, dispose };
@@ -331,6 +520,7 @@ export function createHarrierTransitionScene(_ctx: PinnedStageContext): PinnedSt
 
   const dispose = () => {
     isDisposed = true;
+    disposeObjectTree(jetGroup);
   };
 
   return { scene, camera, update, dispose };
@@ -423,6 +613,7 @@ export function createCruiseShipTransitionScene(_ctx: PinnedStageContext): Pinne
 
   const dispose = () => {
     isDisposed = true;
+    disposeObjectTree(shipGroup);
   };
 
   return { scene, camera, update, dispose };
@@ -545,6 +736,7 @@ export function createChessSetTransitionScene(_ctx: PinnedStageContext): PinnedS
 
   const dispose = () => {
     isDisposed = true;
+    disposeObjectTree(chessGroup);
   };
 
   return { scene, camera, update, dispose };

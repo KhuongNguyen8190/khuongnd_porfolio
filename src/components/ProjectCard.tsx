@@ -191,10 +191,18 @@ export function ProjectCard({
   };
 
   const imageNode = (
-    <div className="relative overflow-hidden rounded-[8px] border border-[#111113]/14 bg-[#111113]">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#18191D] px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] text-slate-300">
-        <span className="truncate font-medium text-slate-300">{hostLabel}</span>
-        <span className="shrink-0 rounded-[4px] border border-emerald-400/30 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em] text-emerald-300 uppercase">
+    <div className="relative overflow-hidden rounded-[6px] border border-[#111113]/14 bg-[#111113]">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#111113] px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] text-[#CBD5E1]">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`size-1.5 shrink-0 rounded-full ${
+              project.liveDemoUrl ? 'bg-[#2DD4BF]' : 'bg-[#94A3B8]'
+            }`}
+          />
+          <span className="truncate font-medium text-[#E2E8F0]">{hostLabel}</span>
+        </span>
+        <span className="shrink-0 rounded-[4px] border border-[#2DD4BF]/35 bg-[#0F766E]/25 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.12em] text-[#5EEAD4] uppercase">
           {project.liveDemoUrl ? 'LIVE' : 'CODE'}
         </span>
       </div>
@@ -220,10 +228,10 @@ export function ProjectCard({
     <article
       ref={ref}
       className={[
-        'group relative flex h-full flex-col justify-between gap-2 rounded-[10px] border bg-[#FAF9F5]/96 p-3 text-[#111113] sm:gap-2.5 sm:p-3.5',
+        'group relative flex h-full flex-col justify-between gap-2 rounded-[8px] border bg-[#F7F6F2]/96 p-3 text-[#111113] sm:gap-2.5 sm:p-3.5',
         'transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
         highlighted
-          ? 'border-[#0F766E] shadow-[0_24px_50px_-18px_rgba(17,17,19,0.34)]'
+          ? 'border-[#0F766E] shadow-[0_24px_50px_-18px_rgba(17,17,19,0.36)]'
           : 'border-[#111113]/18 shadow-[0_18px_38px_-18px_rgba(17,17,19,0.28)] hover:border-[#0F766E]/70',
       ].join(' ')}
     >
@@ -362,7 +370,7 @@ export function ProjectCard({
             <button
               type="button"
               onClick={() => openDetailHandler(project)}
-              className="group/btn inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-[#111113] bg-[#111113] px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#FAF9F5] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E]"
+              className="group/btn inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-[#111113] bg-[#111113] px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#F7F6F2] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E]"
             >
               <span>{caseStudyButtonLabel}</span>
               <ArrowRight
@@ -377,7 +385,7 @@ export function ProjectCard({
               href={project.liveDemoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/live inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-[6px] border border-[#0F766E]/45 bg-white px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#0F5E57] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white"
+              className="group/live inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-[4px] border border-[#0F766E]/45 bg-white px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#0F5E57] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white"
             >
               <span>{t.arsenal.openLiveDemo}</span>
               <ArrowUpRight

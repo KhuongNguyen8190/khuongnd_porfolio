@@ -106,8 +106,8 @@ export function createChapterScenesController(options?: {
   const root = new Group();
   const touchTexture = new TouchTexture({ size: 96, maxAge: 88, radius: 0.16 });
 
-  let currentW = 1280;
-  let currentH = 720;
+  let currentW = 0;
+  let currentH = 0;
 
   // Layer 1: Pure 2D Orthographic Architectural Paper & Blueprint Flow Quad
   const paperGeo = new PlaneGeometry(1, 1, 1, 1);
@@ -124,7 +124,7 @@ export function createChapterScenesController(options?: {
     secondaryHex: STUDIO_COLORS.cobalt,
   });
 
-  const particleGeo = createParticleMesh(currentW, currentH, isMobile);
+  const particleGeo = createParticleMesh(1280, 720, isMobile);
   const particleMesh = new Mesh(particleGeo, particleMat);
   particleMesh.frustumCulled = false;
   root.add(particleMesh);

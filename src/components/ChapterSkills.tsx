@@ -406,23 +406,37 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
 
   // Reusable AI-Powered Engineering Interactive Panel
   const aiPanelNode = (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {/* Tier 1: Incident RCA (-95%) */}
-      <div className="rounded-xl bg-[#070B14]/38 px-4 py-2.5 text-[#F8FAFC] backdrop-blur-[2px]">
-        <div className="flex items-center justify-between gap-2 border-b border-white/12 pb-1.5">
-          <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.16em] text-[#5EEAD4] uppercase">
+      <div className="arch-surface-dark px-4 py-3 text-[#F7F6F2]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/14 pb-2">
+          <div className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
             <Bot className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{copy.modeRcaLabel}</span>
           </div>
-          <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#CBD5E1] uppercase">
-            GEMINI SDK
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-[4px] border border-white/14 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-[0.1em] text-[#CBD5E1] uppercase">
+              GEMINI SDK
+            </span>
+            <button
+              type="button"
+              onClick={runRcaSimulation}
+              disabled={simPhase === 'triaging'}
+              className="inline-flex min-h-6 cursor-pointer items-center rounded-[4px] border border-[#2DD4BF]/40 bg-[#0F766E]/25 px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.08em] text-[#5EEAD4] uppercase transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#2DD4BF] hover:bg-[#0F766E] hover:text-white disabled:cursor-wait disabled:opacity-60"
+            >
+              {simPhase === 'resolved'
+                ? t.aiopsSimulator.resetLabel
+                : simPhase === 'triaging'
+                  ? t.aiopsSimulator.runningLabel
+                  : t.aiopsSimulator.triggerLabel}
+            </button>
+          </div>
         </div>
 
-        <div className="mt-2 space-y-2">
+        <div className="mt-2.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[#5EEAD4]">
-              <Activity className="size-3 shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#5EEAD4]">
+              <Activity className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {simPhase === 'resolved'
                   ? copy.statusResolved
@@ -433,25 +447,25 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-y border-white/12 py-1.5">
+          <div className="grid grid-cols-2 gap-3 border-y border-white/12 py-2">
             <div>
               <div className="flex items-center justify-between font-mono text-[10px]">
                 <span className="text-[#CBD5E1]">{t.aiopsSimulator.mttrBeforeLabel}</span>
-                <span className="font-bold text-[#F59E0B]">30m</span>
+                <span className="font-bold text-[#FBBF24] tabular-nums">30m</span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/12">
-                <div className="h-full w-full rounded-full bg-[#B45309]" />
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-[2px] bg-white/12">
+                <div className="h-full w-full bg-[#B45309]" />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="text-[#F8FAFC]">{t.aiopsSimulator.mttrAfterLabel}</span>
-                <span className="font-bold text-[#5EEAD4]">&lt; 10s (-95%)</span>
+                <span className="text-[#F7F6F2]">{t.aiopsSimulator.mttrAfterLabel}</span>
+                <span className="font-bold text-[#5EEAD4] tabular-nums">&lt; 10s (-95%)</span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/12">
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-[2px] bg-white/12">
                 <div
-                  className="h-full w-full origin-left rounded-full bg-[#14B8A6] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  className="h-full w-full origin-left bg-[#2DD4BF] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                   style={{
                     transform: `scaleX(${
                       simPhase === 'resolved' ? 0.08 : simPhase === 'triaging' ? 0.48 : 1
@@ -462,33 +476,35 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
             </div>
           </div>
 
-          <p className="font-mono text-[10.5px] leading-snug text-[#CBD5E1]">
+          <p className="font-mono text-[11px] leading-snug text-[#D8DEE9]">
             {copy.rcaFinding}
           </p>
         </div>
       </div>
 
       {/* Tier 2: Web AI Consultant */}
-      <div className="rounded-xl bg-[#070B14]/38 px-4 py-2.5 text-[#F8FAFC] backdrop-blur-[2px]">
-        <div className="flex items-center justify-between gap-2 border-b border-white/12 pb-1.5">
-          <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#5EEAD4] uppercase">
+      <div className="arch-surface-dark px-4 py-3 text-[#F7F6F2]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/14 pb-2">
+          <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
             {copy.modeConsultantLabel}
           </span>
-          <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#CBD5E1] uppercase">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-[#CBD5E1] uppercase">
             {copy.consultantBadge}
           </span>
         </div>
 
-        <div className="mt-2 space-y-2">
-          <p className="text-[11.5px] font-bold text-white">{copy.consultantHeading}</p>
+        <div className="mt-2.5 space-y-2">
+          <p className="font-display text-xs font-bold tracking-tight text-white">
+            {copy.consultantHeading}
+          </p>
 
-          <ol role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <ol role="list" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {copy.consultantFlow.map((item) => (
-              <li key={item.step} className="border-l border-white/14 pl-2">
+              <li key={item.step} className="border-l border-[#2DD4BF]/35 pl-2.5">
                 <span className="font-mono text-[9.5px] font-bold tracking-[0.1em] text-[#5EEAD4] uppercase">
                   {item.step}
                 </span>
-                <p className="mt-0.5 text-[10.5px] leading-snug text-[#CBD5E1]">
+                <p className="mt-0.5 text-[11px] leading-snug text-[#D8DEE9]">
                   {item.detail}
                 </p>
               </li>
@@ -628,8 +644,11 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
 
           <div
             ref={sloganCardRef}
-            style={{ transform: 'translate3d(40px, 160px, 0)' }}
-            className="absolute left-0 top-0 max-w-[min(90vw,28rem)] rounded-lg border-l-2 border-[#14B8A6] bg-[#0B111E]/86 px-5 py-4 text-left text-[#F8FAFC] will-change-transform sm:px-6 sm:py-5"
+            style={{
+              transform: 'translate3d(40px, 160px, 0)',
+              borderLeft: '2px solid #2DD4BF',
+            }}
+            className="arch-surface-dark absolute left-0 top-0 max-w-[min(90vw,28rem)] px-5 py-4 text-left text-[#F7F6F2] will-change-transform sm:px-6 sm:py-5"
           >
             {/* 1. Eyebrow + Hairline Draw + Live Rocket Altitude */}
             <div className="flex items-center justify-between gap-3">
@@ -758,7 +777,7 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
                   style={{
                     opacity: 0,
                     background:
-                      'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(8, 13, 24, 0.56) 0%, rgba(8, 13, 24, 0.18) 68%, transparent 100%)',
+                      'radial-gradient(ellipse 88% 78% at 50% 50%, rgba(17, 17, 19, 0.72) 0%, rgba(17, 17, 19, 0.28) 68%, transparent 100%)',
                   }}
                   className="pointer-events-none absolute inset-x-0 px-4 py-4 text-left will-change-[transform,opacity] sm:px-6"
                 >
@@ -767,14 +786,14 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
                       ALT {altKm} KM · {trackLabel}
                     </span>
                     <span className="h-px flex-1 bg-white/18" aria-hidden="true" />
-                    <span className="font-mono text-[10px] font-semibold text-[#CBD5E1]">
+                    <span className="font-mono text-[10px] font-semibold tabular-nums text-[#CBD5E1]">
                       0{groupIdx + 1} / 0{ALL_ORDERED_GROUPS.length}
                     </span>
                   </div>
 
                   <div className="mt-2 flex items-center gap-2.5">
                     <span className="text-[#5EEAD4]">{renderIcon()}</span>
-                    <h3 className="font-display text-lg font-extrabold text-[#F8FAFC] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-2xl">
+                    <h3 className="font-display text-lg font-extrabold text-[#F7F6F2] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-2xl">
                       {pick(group.title)}
                     </h3>
                   </div>
@@ -787,7 +806,7 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
                     {group.items.map((item) => (
                       <li
                         key={item}
-                        className="rounded-full border border-white/20 bg-[#0B111E]/55 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#F8FAFC] backdrop-blur-xs"
+                        className="rounded-[4px] border border-white/18 bg-[#111113]/72 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#F7F6F2] backdrop-blur-xs"
                       >
                         {item}
                       </li>

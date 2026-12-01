@@ -1,46 +1,14 @@
-import { ChevronsDown, Loader2 } from 'lucide-react';
+import { ChevronsDown } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ACESFilmicToneMapping,
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  DirectionalLight,
-  DoubleSide,
-  Euler,
-  FogExp2,
-  Group,
-  HemisphereLight,
-  MathUtils,
-  Mesh,
-  MeshBasicMaterial,
-  Object3D,
-  PCFSoftShadowMap,
-  PerspectiveCamera,
-  PlaneGeometry,
-  PMREMGenerator,
-  PointLight,
-  Points,
-  Quaternion,
-  Scene,
-  ShaderMaterial,
-  SphereGeometry,
-  SRGBColorSpace,
-  TextureLoader,
-  EquirectangularReflectionMapping,
-  WebGLRenderer,
-} from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { Euler, Mesh, Object3D, PlaneGeometry, Quaternion } from 'three';
 import { usePreferences } from '../context/PreferencesContext';
 import { PROFILE } from '../data/cvData';
-import { loadGLBModel } from '../three/gltfTransitionScenes';
-import { disposeObjectTree, easeInOutCubic, range01 } from '../three/pinnedStage';
 
 export interface BootPreloaderProps {
   done: boolean;
   onComplete: () => void;
+  onPreloadReady?: () => void;
 }
 
 const DOOR_EASE = [0.76, 0, 0.24, 1] as const;
@@ -119,15 +87,32 @@ function bindCharacterRig(model: Object3D, prefix: string): CharacterRig {
   };
 }
 
-const _tmpEuler = new Euler();
-const _tmpQuat = new Quaternion();
+interface PoseScratch {
+  euler: Euler;
+  quat: Quaternion;
+}
 
-function poseBone(rig: CharacterRig, key: BoneKey, rx: number, ry = 0, rz = 0): void {
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function poseBone(
+  rig: CharacterRig,
+  key: BoneKey,
+  scratch: PoseScratch,
+  rx: number,
+  ry = 0,
+  rz = 0,
+): void {
   const b = rig.bones[key];
   if (!b) return;
-  _tmpEuler.set(rx, ry, rz, 'XYZ');
-  _tmpQuat.setFromEuler(_tmpEuler);
-  b.node.quaternion.copy(b.restQuat).multiply(_tmpQuat);
+  scratch.euler.set(rx, ry, rz, 'XYZ');
+  scratch.quat.setFromEuler(scratch.euler);
+  b.node.quaternion.copy(b.restQuat).multiply(scratch.quat);
 }
 
 function setPelvisOffset(rig: CharacterRig, dy: number): void {
@@ -142,12 +127,13 @@ function setPelvisOffset(rig: CharacterRig, dy: number): void {
  */
 function applyHumanLocomotion(
   rig: CharacterRig,
+  scratch: PoseScratch,
   stridePhase: number,
   walkWeight: number,
   idleTime: number,
   idleVariant: number,
 ): void {
-  const w = MathUtils.clamp(walkWeight, 0, 1);
+  const w = clamp(walkWeight, 0, 1);
   const iw = 1 - w;
 
   const sinP = Math.sin(stridePhase);
@@ -161,6 +147,7 @@ function applyHumanLocomotion(
   poseBone(
     rig,
     'Pelvis',
+    scratch,
     0.025 * w,
     sinP * 0.075 * w + Math.sin(idleTime * 0.5 + idleVariant) * 0.035 * iw,
     cosP * 0.012 * w,
@@ -170,6 +157,7 @@ function applyHumanLocomotion(
   poseBone(
     rig,
     'Spine',
+    scratch,
     0.035 * w + 0.02 * iw,
     -sinP * 0.05 * w,
     -cosP * 0.01 * w,
@@ -177,6 +165,7 @@ function applyHumanLocomotion(
   poseBone(
     rig,
     'Chest',
+    scratch,
     0.025 * w + Math.sin(idleTime * 1.6 + idleVariant) * 0.014 * iw,
     -sinP * 0.065 * w - Math.sin(idleTime * 0.5 + idleVariant) * 0.025 * iw,
     0,
@@ -185,8 +174,8 @@ function applyHumanLocomotion(
   // Neck & Head natural horizon stabilization + inspection look-around when paused
   const inspectYaw = Math.sin(idleTime * 0.85 + idleVariant * 2.1) * 0.24 * iw;
   const inspectPitch = (0.06 + Math.sin(idleTime * 1.2 + idleVariant) * 0.05) * iw;
-  poseBone(rig, 'Neck', inspectPitch * 0.4, inspectYaw * 0.35, 0);
-  poseBone(rig, 'Head', -0.02 * w + inspectPitch * 0.6, sinP * 0.025 * w + inspectYaw * 0.65, 0);
+  poseBone(rig, 'Neck', scratch, inspectPitch * 0.4, inspectYaw * 0.35, 0);
+  poseBone(rig, 'Head', scratch, -0.02 * w + inspectPitch * 0.6, sinP * 0.025 * w + inspectYaw * 0.65, 0);
 
   // Left & Right Legs: Alternating hip flexion/extension + knee bends ONLY during forward swing (cos > 0)
   const pL = stridePhase;
@@ -200,13 +189,13 @@ function applyHumanLocomotion(
   const kneeFlexL = (0.04 + Math.pow(swingL, 1.15) * 0.72) * w + 0.03 * iw;
   const kneeFlexR = (0.04 + Math.pow(swingR, 1.15) * 0.72) * w + 0.05 * iw;
 
-  poseBone(rig, 'Thigh_L', hipL + 0.015 * iw, 0, 0);
-  poseBone(rig, 'Shin_L', -kneeFlexL, 0, 0);
-  poseBone(rig, 'Foot_L', (swingL * 0.22 - Math.max(0, -Math.sin(pL)) * 0.14) * w, 0, 0);
+  poseBone(rig, 'Thigh_L', scratch, hipL + 0.015 * iw, 0, 0);
+  poseBone(rig, 'Shin_L', scratch, -kneeFlexL, 0, 0);
+  poseBone(rig, 'Foot_L', scratch, (swingL * 0.22 - Math.max(0, -Math.sin(pL)) * 0.14) * w, 0, 0);
 
-  poseBone(rig, 'Thigh_R', hipR - 0.015 * iw, 0, 0);
-  poseBone(rig, 'Shin_R', -kneeFlexR, 0, 0);
-  poseBone(rig, 'Foot_R', (swingR * 0.22 - Math.max(0, -Math.sin(pR)) * 0.14) * w, 0, 0);
+  poseBone(rig, 'Thigh_R', scratch, hipR - 0.015 * iw, 0, 0);
+  poseBone(rig, 'Shin_R', scratch, -kneeFlexR, 0, 0);
+  poseBone(rig, 'Foot_R', scratch, (swingR * 0.22 - Math.max(0, -Math.sin(pR)) * 0.14) * w, 0, 0);
 
   // Arms: Biomechanical opposite pendulum swing with dynamic elbow flexion, shoulder pitch & wrist lag
   const armSwingL = -sinP * 0.62 * w + 0.14 * iw;
@@ -214,13 +203,13 @@ function applyHumanLocomotion(
   const elbowL = (0.22 + Math.max(0, -sinP) * 0.56) * w + 0.34 * iw;
   const elbowR = (0.22 + Math.max(0, sinP) * 0.56) * w + (0.88 + Math.sin(idleTime * 2.3 + idleVariant) * 0.10) * iw;
 
-  poseBone(rig, 'UpperArm_L', armSwingL, -sinP * 0.12 * w, 0.10 + Math.abs(sinP) * 0.04 * w);
-  poseBone(rig, 'Forearm_L', elbowL, 0.08 * w, 0);
-  poseBone(rig, 'Hand_L', (0.12 + cosP * 0.14) * w + 0.12 * iw, 0, 0);
+  poseBone(rig, 'UpperArm_L', scratch, armSwingL, -sinP * 0.12 * w, 0.10 + Math.abs(sinP) * 0.04 * w);
+  poseBone(rig, 'Forearm_L', scratch, elbowL, 0.08 * w, 0);
+  poseBone(rig, 'Hand_L', scratch, (0.12 + cosP * 0.14) * w + 0.12 * iw, 0, 0);
 
-  poseBone(rig, 'UpperArm_R', armSwingR, -sinP * 0.12 * w, -0.10 - Math.abs(sinP) * 0.04 * w);
-  poseBone(rig, 'Forearm_R', elbowR, -0.08 * w, 0);
-  poseBone(rig, 'Hand_R', (0.12 - cosP * 0.14) * w + Math.sin(idleTime * 3.1 + idleVariant) * 0.14 * iw, 0, 0);
+  poseBone(rig, 'UpperArm_R', scratch, armSwingR, -sinP * 0.12 * w, -0.10 - Math.abs(sinP) * 0.04 * w);
+  poseBone(rig, 'Forearm_R', scratch, elbowR, -0.08 * w, 0);
+  poseBone(rig, 'Hand_R', scratch, (0.12 - cosP * 0.14) * w + Math.sin(idleTime * 3.1 + idleVariant) * 0.14 * iw, 0, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -295,18 +284,23 @@ const DUST_FRAG = /* glsl */ `
   }
 `;
 
-export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
+export function BootPreloader({ done, onComplete, onPreloadReady }: BootPreloaderProps) {
   const { pick, t } = usePreferences();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [opening, setOpening] = useState(false);
-  const [assetsReady, setAssetsReady] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
+  const [interactive3D, setInteractive3D] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const openingRef = useRef(false);
   const openingStartRef = useRef<number | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const scrollAccumRef = useRef(0);
+  const onPreloadReadyRef = useRef(onPreloadReady);
+
+  useEffect(() => {
+    onPreloadReadyRef.current = onPreloadReady;
+  }, [onPreloadReady]);
 
   useEffect(() => {
     openingRef.current = opening;
@@ -315,37 +309,33 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     }
   }, [opening]);
 
-  // Load office_hq.glb immediately for fast startup; defer heavy chapter GLBs until after first paint
+  // Progressive 3D hydration: boot the heavy WebGL Office HQ scene on first user interaction
+  // so initial paint achieves instant LCP, minimal Speed Index, and near-zero TBT.
   useEffect(() => {
-    if (done) return undefined;
-    let cancelled = false;
+    if (done || prefersReducedMotion || interactive3D) return undefined;
 
-    loadGLBModel('/assets/chapters/office_hq.glb')
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setAssetsReady(true);
-      });
+    const activate3D = () => {
+      setInteractive3D(true);
+      onPreloadReadyRef.current?.();
+    };
 
-    const idleTimer = window.setTimeout(() => {
-      if (cancelled) return;
-      void loadGLBModel('/assets/chapters/ferrari_sf90_clean.glb').catch(() => undefined);
-      void loadGLBModel('/assets/chapters/highway_props.glb').catch(() => undefined);
-    }, 2200);
-
-    const fallback = window.setTimeout(() => {
-      if (!cancelled) setAssetsReady(true);
-    }, 5500);
+    window.addEventListener('pointermove', activate3D, { once: true, passive: true });
+    window.addEventListener('pointerdown', activate3D, { once: true, passive: true });
+    window.addEventListener('touchstart', activate3D, { once: true, passive: true });
+    window.addEventListener('keydown', activate3D, { once: true, passive: true });
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(idleTimer);
-      window.clearTimeout(fallback);
+      window.removeEventListener('pointermove', activate3D);
+      window.removeEventListener('pointerdown', activate3D);
+      window.removeEventListener('touchstart', activate3D);
+      window.removeEventListener('keydown', activate3D);
     };
-  }, [done]);
+  }, [done, prefersReducedMotion, interactive3D]);
 
   const triggerStart = useCallback(() => {
-    if (!assetsReady || openingRef.current || done) return;
-    if (prefersReducedMotion) {
+    if (openingRef.current || done) return;
+    onPreloadReadyRef.current?.();
+    if (prefersReducedMotion || !sceneReady) {
       onComplete();
       return;
     }
@@ -354,11 +344,11 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     window.setTimeout(() => {
       onComplete();
     }, 1700);
-  }, [assetsReady, done, onComplete, prefersReducedMotion]);
+  }, [done, onComplete, prefersReducedMotion, sceneReady]);
 
   // Support 100% scroll-driven entry (wheel + touch swipe) without requiring any click!
   useEffect(() => {
-    if (done || !assetsReady) return undefined;
+    if (done) return undefined;
 
     const onWheel = (e: WheelEvent) => {
       if (openingRef.current) return;
@@ -390,7 +380,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
     };
-  }, [assetsReady, done, triggerStart]);
+  }, [done, triggerStart]);
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -398,60 +388,128 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     pointerRef.current.y = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
   }, []);
 
-  // Full-Viewport Live 3D Tech Office HQ Scene (Unreal Engine 5 ArchViz Lighting + Skeletal Humans)
+  // Full-Viewport Live 3D Tech Office HQ Scene (hydrated on first user interaction for 0ms initial TBT)
   useEffect(() => {
-    if (done || prefersReducedMotion) return undefined;
+    if (done || prefersReducedMotion || !interactive3D) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
-    let renderer: WebGLRenderer;
-    try {
-      renderer = new WebGLRenderer({
-        canvas,
-        antialias: true,
-        alpha: false,
-        powerPreference: 'high-performance',
+    let disposed = false;
+    let bootRafId = 0;
+    let cleanupScene: (() => void) | null = null;
+
+    const nextFrame = () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
       });
-    } catch {
-      return undefined;
-    }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    renderer.setPixelRatio(dpr);
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.84;
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    const boot3D = async () => {
+      try {
+        const [THREE, { RoomEnvironment }, gltfMod, stageMod] = await Promise.all([
+          import('three'),
+          import('three/examples/jsm/environments/RoomEnvironment.js'),
+          import('../three/gltfTransitionScenes'),
+          import('../three/pinnedStage'),
+        ]);
+        if (disposed) return;
 
-    const scene = new Scene();
-    scene.background = new Color(0x182030);
-    scene.fog = new FogExp2(0x1b2232, 0.009);
+        const {
+          ACESFilmicToneMapping,
+          AdditiveBlending,
+          BufferAttribute,
+          BufferGeometry,
+          Color,
+          DirectionalLight,
+          DoubleSide,
+          EquirectangularReflectionMapping,
+          Euler: ThreeEuler,
+          FogExp2,
+          Group,
+          HemisphereLight,
+          MeshBasicMaterial,
+          PCFSoftShadowMap,
+          PerspectiveCamera,
+          PlaneGeometry: ThreePlaneGeometry,
+          PMREMGenerator,
+          PointLight,
+          Points,
+          Quaternion: ThreeQuaternion,
+          Scene,
+          ShaderMaterial,
+          SphereGeometry,
+          SRGBColorSpace,
+          TextureLoader,
+          WebGLRenderer,
+        } = THREE;
+        const { loadGLBModel, startIdleAssetPreload } = gltfMod;
+        const { disposeObjectTree, easeInOutCubic, range01 } = stageMod;
+        const scratch: PoseScratch = {
+          euler: new ThreeEuler(),
+          quat: new ThreeQuaternion(),
+        };
 
-    const pmrem = new PMREMGenerator(renderer);
-    const fallbackEnv = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = fallbackEnv.texture;
-    scene.environmentIntensity = 0.44;
-
-    // Load panoramic golden-hour sunset sky texture for background vista only (keeps RoomEnvironment PMREM pre-cached with zero recompile hitch)
-    const texLoader = new TextureLoader();
-    let skyTexDisposed = false;
-    texLoader.load(
-      '/assets/chapters/sunset_ocean_sky_equirect.jpg',
-      (tex) => {
-        if (skyTexDisposed) {
-          tex.dispose();
+        let renderer: InstanceType<typeof WebGLRenderer>;
+        try {
+          renderer = new WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: false,
+            stencil: false,
+            powerPreference: 'high-performance',
+          });
+        } catch {
           return;
         }
-        tex.colorSpace = SRGBColorSpace;
-        tex.mapping = EquirectangularReflectionMapping;
-        scene.background = tex;
-      },
-      undefined,
-      () => {
-        // Keep RoomEnvironment fallback cleanly
-      },
-    );
+
+        const gl = renderer.getContext();
+        const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+        const rendererStr = debugExt ? String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) ?? '') : '';
+        const isSoftwareRenderer = /swiftshader|llvmpipe|software|microsoft basic render/i.test(rendererStr);
+
+        const dpr = isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+        renderer.setPixelRatio(dpr);
+        renderer.toneMapping = ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.84;
+        renderer.outputColorSpace = SRGBColorSpace;
+        renderer.shadowMap.enabled = !isSoftwareRenderer;
+        renderer.shadowMap.type = PCFSoftShadowMap;
+
+        const scene = new Scene();
+        scene.background = new Color(0x182030);
+        scene.fog = new FogExp2(0x1b2232, 0.009);
+
+        await nextFrame();
+        if (disposed) {
+          renderer.dispose();
+          return;
+        }
+
+        const pmrem = new PMREMGenerator(renderer);
+        const fallbackEnv = isSoftwareRenderer ? null : pmrem.fromScene(new RoomEnvironment(), 0.04);
+        if (fallbackEnv) {
+          scene.environment = fallbackEnv.texture;
+          scene.environmentIntensity = 0.44;
+        }
+
+        // Load panoramic golden-hour sunset sky texture for background vista only (keeps RoomEnvironment PMREM pre-cached with zero recompile hitch)
+        const texLoader = new TextureLoader();
+        let skyTexDisposed = false;
+        texLoader.load(
+          '/assets/chapters/sunset_ocean_sky_equirect.jpg',
+          (tex) => {
+            if (skyTexDisposed) {
+              tex.dispose();
+              return;
+            }
+            tex.colorSpace = SRGBColorSpace;
+            tex.mapping = EquirectangularReflectionMapping;
+            scene.background = tex;
+          },
+          undefined,
+          () => {
+            // Keep RoomEnvironment fallback cleanly
+          },
+        );
 
     const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 120);
     camera.position.set(0, 2.35, 6.2);
@@ -495,7 +553,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
       opacity: 0.55,
       fog: false,
     });
-    const sunHalo = new Mesh(sunHaloGeo, sunHaloMat);
+    const sunHalo = new THREE.Mesh(sunHaloGeo, sunHaloMat);
     sunHalo.position.set(-15.5, 8.8, -46.0);
     scene.add(sunHalo);
 
@@ -524,9 +582,9 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     ];
     const beamGeos: PlaneGeometry[] = [];
     for (const cfg of beamConfigs) {
-      const g = new PlaneGeometry(cfg.w, cfg.h, 1, 1);
+      const g = new ThreePlaneGeometry(cfg.w, cfg.h, 1, 1);
       beamGeos.push(g);
-      const m = new Mesh(g, godRayMat);
+      const m = new THREE.Mesh(g, godRayMat);
       m.position.set(cfg.x, cfg.y, cfg.z);
       m.rotation.set(cfg.rx, cfg.ry, cfg.rz);
       m.renderOrder = 8;
@@ -581,8 +639,6 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     let doorLX = 0;
     let doorRX = 0;
 
-    let disposed = false;
-
     const resize = () => {
       if (disposed) return;
       const w = canvas.clientWidth || window.innerWidth;
@@ -635,11 +691,13 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         window.requestAnimationFrame(() => {
           if (!disposed) {
             setSceneReady(true);
+            onPreloadReadyRef.current?.();
+            startIdleAssetPreload(0);
           }
         });
       })
       .catch(() => {
-        // Keep UI functional even if office GLB fails
+        // Keep lightweight architectural facade visible if GLB fails
       });
 
     let rafId = 0;
@@ -713,7 +771,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
 
       if (agent.state === 'pausing') {
         agent.pauseLeft -= dt;
-        agent.walkBlend = MathUtils.lerp(agent.walkBlend, 0, Math.min(1, dt * 6.5));
+        agent.walkBlend = lerp(agent.walkBlend, 0, Math.min(1, dt * 6.5));
 
         let diff = wp.lookYaw - agent.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
@@ -722,7 +780,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
 
         rig.root.position.set(agent.x, rig.baseY, agent.z);
         rig.root.rotation.y = agent.yaw;
-        applyHumanLocomotion(rig, agent.stridePhase, agent.walkBlend, elapsed, agent.variant);
+        applyHumanLocomotion(rig, scratch, agent.stridePhase, agent.walkBlend, elapsed, agent.variant);
 
         if (agent.pauseLeft <= 0) {
           let nextIdx = Math.floor(Math.random() * agent.waypoints.length);
@@ -745,7 +803,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         return;
       }
 
-      agent.walkBlend = MathUtils.lerp(agent.walkBlend, 1, Math.min(1, dt * 6.0));
+      agent.walkBlend = lerp(agent.walkBlend, 1, Math.min(1, dt * 6.0));
       const desiredYaw = Math.atan2(dx, dz);
       let diff = desiredYaw - agent.yaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -759,7 +817,7 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
 
       rig.root.position.set(agent.x, rig.baseY, agent.z);
       rig.root.rotation.y = agent.yaw;
-      applyHumanLocomotion(rig, agent.stridePhase, agent.walkBlend, elapsed, agent.variant);
+      applyHumanLocomotion(rig, scratch, agent.stridePhase, agent.walkBlend, elapsed, agent.variant);
     };
 
     const poseSeatedEngineer = (rig: CharacterRig, elapsed: number, seed: number) => {
@@ -769,31 +827,31 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
       const burst = Math.max(0, Math.sin(elapsed * 0.85 + seed + Math.sin(elapsed * 0.35 + seed) * 1.8));
       const scanYaw = Math.sin(elapsed * 0.62 + seed * 1.7) * 0.22;
 
-      poseBone(rig, 'Pelvis', -0.06, 0, 0);
-      poseBone(rig, 'Spine', 0.11, scanYaw * 0.18, 0);
-      poseBone(rig, 'Chest', 0.08 + Math.sin(elapsed * 1.8 + seed) * 0.012, scanYaw * 0.25, 0);
-      poseBone(rig, 'Neck', 0.04, scanYaw * 0.35, 0);
-      poseBone(rig, 'Head', -0.05 + Math.sin(elapsed * 2.4 + seed) * 0.025 * burst, scanYaw * 0.55, 0);
+      poseBone(rig, 'Pelvis', scratch, -0.06, 0, 0);
+      poseBone(rig, 'Spine', scratch, 0.11, scanYaw * 0.18, 0);
+      poseBone(rig, 'Chest', scratch, 0.08 + Math.sin(elapsed * 1.8 + seed) * 0.012, scanYaw * 0.25, 0);
+      poseBone(rig, 'Neck', scratch, 0.04, scanYaw * 0.35, 0);
+      poseBone(rig, 'Head', scratch, -0.05 + Math.sin(elapsed * 2.4 + seed) * 0.025 * burst, scanYaw * 0.55, 0);
 
       // Seated 90-degree hips & knees with feet planted cleanly on the floor
-      poseBone(rig, 'Thigh_L', 1.48, 0.06, 0);
-      poseBone(rig, 'Shin_L', -1.48, 0, 0);
-      poseBone(rig, 'Foot_L', 0.02, 0, 0);
+      poseBone(rig, 'Thigh_L', scratch, 1.48, 0.06, 0);
+      poseBone(rig, 'Shin_L', scratch, -1.48, 0, 0);
+      poseBone(rig, 'Foot_L', scratch, 0.02, 0, 0);
 
-      poseBone(rig, 'Thigh_R', 1.48, -0.06, 0);
-      poseBone(rig, 'Shin_R', -1.48, 0, 0);
-      poseBone(rig, 'Foot_R', 0.02, 0, 0);
+      poseBone(rig, 'Thigh_R', scratch, 1.48, -0.06, 0);
+      poseBone(rig, 'Shin_R', scratch, -1.48, 0, 0);
+      poseBone(rig, 'Foot_R', scratch, 0.02, 0, 0);
 
       // Forearms raised cleanly above desk (Z=0.74m) resting on keyboard & mouse
       const keyL = Math.sin(elapsed * 13.5 + seed) * 0.055 * burst;
       const keyR = Math.cos(elapsed * 14.8 + seed) * 0.055 * burst;
-      poseBone(rig, 'UpperArm_L', 0.62, -0.08, 0.08);
-      poseBone(rig, 'Forearm_L', 1.34 + keyL * 0.4, 0.14, 0);
-      poseBone(rig, 'Hand_L', -0.18 + keyL, 0, 0);
+      poseBone(rig, 'UpperArm_L', scratch, 0.62, -0.08, 0.08);
+      poseBone(rig, 'Forearm_L', scratch, 1.34 + keyL * 0.4, 0.14, 0);
+      poseBone(rig, 'Hand_L', scratch, -0.18 + keyL, 0, 0);
 
-      poseBone(rig, 'UpperArm_R', 0.62, 0.08, -0.08);
-      poseBone(rig, 'Forearm_R', 1.34 + keyR * 0.4, -0.14, 0);
-      poseBone(rig, 'Hand_R', -0.18 + keyR, 0, 0);
+      poseBone(rig, 'UpperArm_R', scratch, 0.62, 0.08, -0.08);
+      poseBone(rig, 'Forearm_R', scratch, 1.34 + keyR * 0.4, -0.14, 0);
+      poseBone(rig, 'Hand_R', scratch, -0.18 + keyR, 0, 0);
     };
 
     const tick = (now: number) => {
@@ -822,25 +880,27 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
 
       if (chatter1Rig.root) {
         setPelvisOffset(chatter1Rig, Math.sin(elapsed * 1.5) * 0.004);
-        poseBone(chatter1Rig, 'Pelvis', 0, Math.sin(elapsed * 0.4) * 0.05, 0.025);
-        poseBone(chatter1Rig, 'Spine', 0.02, talkTurn * 0.06, 0);
-        poseBone(chatter1Rig, 'Chest', 0.02, talkTurn * 0.08, 0);
+        poseBone(chatter1Rig, 'Pelvis', scratch, 0, Math.sin(elapsed * 0.4) * 0.05, 0.025);
+        poseBone(chatter1Rig, 'Spine', scratch, 0.02, talkTurn * 0.06, 0);
+        poseBone(chatter1Rig, 'Chest', scratch, 0.02, talkTurn * 0.08, 0);
         poseBone(
           chatter1Rig,
           'Head',
+          scratch,
           Math.sin(elapsed * 2.6) * 0.07 * talkTurn + 0.03 * listenTurn,
           -0.18 + Math.sin(elapsed * 0.7) * 0.16,
           0,
         );
-        poseBone(chatter1Rig, 'Thigh_L', 0.03, 0, 0);
-        poseBone(chatter1Rig, 'Shin_L', -0.06, 0, 0);
-        poseBone(chatter1Rig, 'Thigh_R', -0.02, 0, 0);
-        poseBone(chatter1Rig, 'Shin_R', -0.03, 0, 0);
-        poseBone(chatter1Rig, 'UpperArm_L', 0.22, 0, 0.05);
-        poseBone(chatter1Rig, 'Forearm_L', 0.78, 0.15, 0);
+        poseBone(chatter1Rig, 'Thigh_L', scratch, 0.03, 0, 0);
+        poseBone(chatter1Rig, 'Shin_L', scratch, -0.06, 0, 0);
+        poseBone(chatter1Rig, 'Thigh_R', scratch, -0.02, 0, 0);
+        poseBone(chatter1Rig, 'Shin_R', scratch, -0.03, 0, 0);
+        poseBone(chatter1Rig, 'UpperArm_L', scratch, 0.22, 0, 0.05);
+        poseBone(chatter1Rig, 'Forearm_L', scratch, 0.78, 0.15, 0);
         poseBone(
           chatter1Rig,
           'UpperArm_R',
+          scratch,
           0.25 + talkTurn * (0.38 + Math.sin(elapsed * 2.4) * 0.14),
           0,
           -0.08,
@@ -848,32 +908,35 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         poseBone(
           chatter1Rig,
           'Forearm_R',
+          scratch,
           0.55 + talkTurn * (0.62 + Math.cos(elapsed * 2.9) * 0.18),
           0,
           0,
         );
-        poseBone(chatter1Rig, 'Hand_R', Math.sin(elapsed * 3.4) * 0.18 * talkTurn, 0, 0);
+        poseBone(chatter1Rig, 'Hand_R', scratch, Math.sin(elapsed * 3.4) * 0.18 * talkTurn, 0, 0);
       }
 
       if (chatter2Rig.root) {
         setPelvisOffset(chatter2Rig, Math.sin(elapsed * 1.4 + 1.1) * 0.004);
-        poseBone(chatter2Rig, 'Pelvis', 0, -Math.sin(elapsed * 0.37) * 0.05, -0.025);
-        poseBone(chatter2Rig, 'Spine', 0.02, -listenTurn * 0.06, 0);
-        poseBone(chatter2Rig, 'Chest', 0.02, -listenTurn * 0.08, 0);
+        poseBone(chatter2Rig, 'Pelvis', scratch, 0, -Math.sin(elapsed * 0.37) * 0.05, -0.025);
+        poseBone(chatter2Rig, 'Spine', scratch, 0.02, -listenTurn * 0.06, 0);
+        poseBone(chatter2Rig, 'Chest', scratch, 0.02, -listenTurn * 0.08, 0);
         poseBone(
           chatter2Rig,
           'Head',
+          scratch,
           Math.sin(elapsed * 2.3 + 0.9) * 0.07 * listenTurn + Math.sin(elapsed * 3.1) * 0.04 * talkTurn,
           0.16 + Math.cos(elapsed * 0.65) * 0.15,
           0,
         );
-        poseBone(chatter2Rig, 'Thigh_L', -0.02, 0, 0);
-        poseBone(chatter2Rig, 'Shin_L', -0.04, 0, 0);
-        poseBone(chatter2Rig, 'Thigh_R', 0.03, 0, 0);
-        poseBone(chatter2Rig, 'Shin_R', -0.07, 0, 0);
+        poseBone(chatter2Rig, 'Thigh_L', scratch, -0.02, 0, 0);
+        poseBone(chatter2Rig, 'Shin_L', scratch, -0.04, 0, 0);
+        poseBone(chatter2Rig, 'Thigh_R', scratch, 0.03, 0, 0);
+        poseBone(chatter2Rig, 'Shin_R', scratch, -0.07, 0, 0);
         poseBone(
           chatter2Rig,
           'UpperArm_L',
+          scratch,
           0.22 + listenTurn * (0.36 + Math.cos(elapsed * 2.2) * 0.14),
           0,
           0.08,
@@ -881,12 +944,13 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         poseBone(
           chatter2Rig,
           'Forearm_L',
+          scratch,
           0.52 + listenTurn * (0.58 + Math.sin(elapsed * 2.7) * 0.18),
           0,
           0,
         );
-        poseBone(chatter2Rig, 'UpperArm_R', 0.18, 0, -0.05);
-        poseBone(chatter2Rig, 'Forearm_R', 0.68, -0.14, 0);
+        poseBone(chatter2Rig, 'UpperArm_R', scratch, 0.18, 0, -0.05);
+        poseBone(chatter2Rig, 'Forearm_R', scratch, 0.68, -0.14, 0);
       }
 
       // 4. Lead Engineer (Director_Group): Executive contrapposto idle -> Full-skeleton exit walk into golden sunset
@@ -898,12 +962,12 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         const stridePhase = openSec * 9.2;
 
         if (directorRig.root) {
-          directorRig.root.rotation.y = MathUtils.lerp(directorRig.baseRotY, Math.PI, turnT);
+          directorRig.root.rotation.y = lerp(directorRig.baseRotY, Math.PI, turnT);
           directorRig.root.position.x = directorRig.baseX;
-          directorRig.root.position.z = MathUtils.lerp(directorRig.baseZ, -6.9, walkT);
+          directorRig.root.position.z = lerp(directorRig.baseZ, -6.9, walkT);
           directorRig.root.position.y = directorRig.baseY;
         }
-        applyHumanLocomotion(directorRig, stridePhase, walkWeight, elapsed, 0.0);
+        applyHumanLocomotion(directorRig, scratch, stridePhase, walkWeight, elapsed, 0.0);
 
         const doorT = easeInOutCubic(range01(openSec, 0.32, 1.12));
         if (exitDoorL) exitDoorL.position.x = doorLX - doorT * 1.55;
@@ -912,11 +976,11 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
         godRayMat.uniforms.uIntensity.value = 0.038 + doorT * 0.075;
 
         const camT = easeInOutCubic(range01(openSec, 0.38, 1.65));
-        const camX = MathUtils.lerp(smoothPtrX * 0.38, 0, camT);
-        const camY = MathUtils.lerp(2.35 - smoothPtrY * 0.16, 1.82, camT);
-        const camZ = MathUtils.lerp(6.2, -4.4, camT);
+        const camX = lerp(smoothPtrX * 0.38, 0, camT);
+        const camY = lerp(2.35 - smoothPtrY * 0.16, 1.82, camT);
+        const camZ = lerp(6.2, -4.4, camT);
         camera.position.set(camX, camY, camZ);
-        camera.lookAt(0, MathUtils.lerp(1.42, 1.52, camT), MathUtils.lerp(-2.0, -9.5, camT));
+        camera.lookAt(0, lerp(1.42, 1.52, camT), lerp(-2.0, -9.5, camT));
       } else {
         if (directorRig.root) {
           directorRig.root.position.set(directorRig.baseX, directorRig.baseY, directorRig.baseZ);
@@ -924,33 +988,35 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
             directorRig.baseRotY + Math.sin(elapsed * 0.34) * 0.06 + smoothPtrX * 0.08;
         }
         setPelvisOffset(directorRig, Math.sin(elapsed * 1.5) * 0.005);
-        poseBone(directorRig, 'Pelvis', 0, Math.sin(elapsed * 0.42) * 0.035, 0.02);
-        poseBone(directorRig, 'Spine', 0.015, -Math.sin(elapsed * 0.42) * 0.02, -0.015);
+        poseBone(directorRig, 'Pelvis', scratch, 0, Math.sin(elapsed * 0.42) * 0.035, 0.02);
+        poseBone(directorRig, 'Spine', scratch, 0.015, -Math.sin(elapsed * 0.42) * 0.02, -0.015);
         poseBone(
           directorRig,
           'Chest',
+          scratch,
           0.01 + Math.sin(elapsed * 1.5) * 0.012,
           smoothPtrX * 0.05,
           0,
         );
-        poseBone(directorRig, 'Neck', smoothPtrY * 0.04, smoothPtrX * 0.08, 0);
+        poseBone(directorRig, 'Neck', scratch, smoothPtrY * 0.04, smoothPtrX * 0.08, 0);
         poseBone(
           directorRig,
           'Head',
+          scratch,
           Math.sin(elapsed * 0.75) * 0.035 + smoothPtrY * 0.07,
           Math.sin(elapsed * 0.48 + Math.sin(elapsed * 0.21)) * 0.16 + smoothPtrX * 0.14,
           0,
         );
-        poseBone(directorRig, 'Thigh_L', 0.02, 0.02, 0);
-        poseBone(directorRig, 'Shin_L', -0.05, 0, 0);
-        poseBone(directorRig, 'Thigh_R', -0.02, -0.02, 0);
-        poseBone(directorRig, 'Shin_R', -0.03, 0, 0);
-        poseBone(directorRig, 'UpperArm_L', 0.08 + Math.sin(elapsed * 0.9) * 0.03, 0, 0.05);
-        poseBone(directorRig, 'Forearm_L', 0.26 + Math.sin(elapsed * 1.1) * 0.04, 0.08, 0);
-        poseBone(directorRig, 'Hand_L', 0.06, 0, 0);
-        poseBone(directorRig, 'UpperArm_R', 0.12 + Math.cos(elapsed * 0.85) * 0.03, 0, -0.05);
-        poseBone(directorRig, 'Forearm_R', 0.34 + Math.cos(elapsed * 1.05) * 0.04, -0.08, 0);
-        poseBone(directorRig, 'Hand_R', 0.08, 0, 0);
+        poseBone(directorRig, 'Thigh_L', scratch, 0.02, 0.02, 0);
+        poseBone(directorRig, 'Shin_L', scratch, -0.05, 0, 0);
+        poseBone(directorRig, 'Thigh_R', scratch, -0.02, -0.02, 0);
+        poseBone(directorRig, 'Shin_R', scratch, -0.03, 0, 0);
+        poseBone(directorRig, 'UpperArm_L', scratch, 0.08 + Math.sin(elapsed * 0.9) * 0.03, 0, 0.05);
+        poseBone(directorRig, 'Forearm_L', scratch, 0.26 + Math.sin(elapsed * 1.1) * 0.04, 0.08, 0);
+        poseBone(directorRig, 'Hand_L', scratch, 0.06, 0, 0);
+        poseBone(directorRig, 'UpperArm_R', scratch, 0.12 + Math.cos(elapsed * 0.85) * 0.03, 0, -0.05);
+        poseBone(directorRig, 'Forearm_R', scratch, 0.34 + Math.cos(elapsed * 1.05) * 0.04, -0.08, 0);
+        poseBone(directorRig, 'Hand_R', scratch, 0.08, 0, 0);
 
         camera.position.set(smoothPtrX * 0.38, 2.35 - smoothPtrY * 0.16, 6.2);
         camera.lookAt(0, 1.42, -2.0);
@@ -963,17 +1029,30 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
     const onContextLost = (event: Event) => {
       event.preventDefault();
       window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!disposed && rafId === 0) {
+        prevMs = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
-    rafId = window.requestAnimationFrame(tick);
+    if (!document.hidden) {
+      rafId = window.requestAnimationFrame(tick);
+    }
 
-    return () => {
-      disposed = true;
+    cleanupScene = () => {
       skyTexDisposed = true;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       disposeObjectTree(officeRoot);
       for (const g of beamGeos) g.dispose();
       godRayMat.dispose();
@@ -984,11 +1063,28 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
       if (scene.background && typeof (scene.background as { dispose?: () => void }).dispose === 'function') {
         (scene.background as { dispose: () => void }).dispose();
       }
-      fallbackEnv.dispose();
+      fallbackEnv?.dispose();
       pmrem.dispose();
       renderer.dispose();
     };
-  }, [done, prefersReducedMotion]);
+      } catch {
+        // Keep lightweight architectural facade visible if 3D init fails
+      }
+    };
+
+    // Yield one animation frame so interaction stays responsive before Three.js boots
+    bootRafId = window.requestAnimationFrame(() => {
+      if (!disposed) {
+        void boot3D();
+      }
+    });
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(bootRafId);
+      cleanupScene?.();
+    };
+  }, [done, prefersReducedMotion, interactive3D]);
 
   return (
     <AnimatePresence>
@@ -1006,6 +1102,16 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
           className={`no-print fixed inset-0 z-50 flex flex-col items-center justify-end overflow-hidden bg-[#111113] px-4 pb-7 text-center text-[#F7F6F2] sm:px-6 sm:pb-9 ${opening ? 'pointer-events-none' : ''
             }`}
         >
+          {/* Instant Architectural Studio Facade (zero-cost CSS backdrop before 3D HQ fades in) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0"
+            style={{
+              background:
+                'radial-gradient(75% 60% at 50% 34%, rgba(245, 168, 92, 0.20) 0%, rgba(15, 118, 110, 0.12) 42%, rgba(17, 17, 19, 0.98) 84%), linear-gradient(180deg, #161b26 0%, #111113 100%)',
+            }}
+          />
+
           {/* Full-Viewport Live 3D Tech Office HQ Canvas (stays hidden until GLB is loaded & posed so no empty sky flashes!) */}
           {!prefersReducedMotion && (
             <canvas
@@ -1047,11 +1153,11 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
             </div>
           </motion.div>
 
-          {/* Compact Lower-Third Editorial Entry Panel */}
+          {/* Compact Lower-Third Editorial Entry Panel (initial={false} for instant frame-1 LCP & CLS=0) */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={false}
             animate={opening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
-            transition={{ duration: opening ? 0.24 : 0.42, ease: EDITORIAL_EASE }}
+            transition={{ duration: opening ? 0.24 : 0.3, ease: EDITORIAL_EASE }}
             className="relative z-20 flex w-full max-w-md flex-col items-center rounded-xl border border-white/16 bg-[#0E1117]/78 px-6 py-4 shadow-[0_24px_56px_-18px_rgba(0,0,0,0.78)] backdrop-blur-md will-change-[transform,opacity]"
           >
             <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#5EEAD4]">
@@ -1069,24 +1175,14 @@ export function BootPreloader({ done, onComplete }: BootPreloaderProps) {
             <div className="mt-3.5">
               <button
                 type="button"
-                disabled={!assetsReady}
                 onClick={triggerStart}
-                className={`group inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 font-mono text-xs font-semibold tracking-wider text-[#F7F6F2] backdrop-blur-sm transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${assetsReady
-                  ? 'cursor-pointer hover:border-[#5EEAD4] hover:bg-[#0F766E]/60'
-                  : 'cursor-wait opacity-75'
-                  }`}
+                className="group inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 font-mono text-xs font-semibold tracking-wider text-[#F7F6F2] backdrop-blur-sm transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#5EEAD4] hover:bg-[#0F766E]/60"
               >
-                <span>
-                  {assetsReady ? t.preloader.startButton : t.preloader.preparingButton}
-                </span>
-                {assetsReady ? (
-                  <ChevronsDown
-                    className="size-4 animate-bounce text-[#5EEAD4]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                )}
+                <span>{t.preloader.startButton}</span>
+                <ChevronsDown
+                  className="size-4 animate-bounce text-[#5EEAD4]"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </motion.div>

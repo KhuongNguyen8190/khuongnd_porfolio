@@ -89,6 +89,8 @@ export function ScrollyWebGLCanvas({
         canvas,
         antialias: true,
         alpha: false,
+        depth: false,
+        stencil: false,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -133,7 +135,7 @@ export function ScrollyWebGLCanvas({
       if (unmounted) return;
       const width = Math.max(1, window.innerWidth);
       const height = Math.max(1, window.innerHeight);
-      const dprCap = width < 768 ? 1.5 : 2;
+      const dprCap = width < 768 ? 1.25 : 1.75;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       renderer.setSize(width, height, false);
 
@@ -146,6 +148,12 @@ export function ScrollyWebGLCanvas({
       controller.setViewport(width, height);
     };
     updateSize();
+
+    try {
+      renderer.compile(scene, camera);
+    } catch {
+      // Non-fatal; shaders will compile on first render
+    }
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
@@ -321,11 +329,21 @@ export function ScrollyWebGLCanvas({
       telemetry.contextLost = false;
       publishTelemetry(telemetry);
       timer.reset();
-      startLoop();
+      if (!document.hidden) startLoop();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(rafId);
+      } else if (!telemetry.contextLost && !unmounted) {
+        timer.reset();
+        startLoop();
+      }
     };
 
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     startLoop();
 
@@ -339,6 +357,7 @@ export function ScrollyWebGLCanvas({
       reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
 
       abortTextures();
       timer.dispose();

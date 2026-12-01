@@ -26,6 +26,8 @@
   /* 10% Single disciplined architectural accent */
   --color-accent: #0F766E;
   --color-accent-hover: #115E59;
+  --color-accent-bright: #2DD4BF;
+  --color-accent-soft: #5EEAD4;
   --color-accent-ink: #FFFFFF;
   --color-accent-secondary: #1E3A5F;
   --color-signal: #B45309;
@@ -33,14 +35,18 @@
   /* 30% Crisp 1px hairline structure */
   --color-border: rgba(17, 17, 19, 0.12);
   --color-border-strong: rgba(17, 17, 19, 0.24);
+  --color-border-dark: rgba(247, 246, 242, 0.14);
+  --color-border-dark-strong: rgba(247, 246, 242, 0.26);
 
   /* Consistent editorial geometry & bespoke motion curve */
   --radius-editorial: 0.5rem;
+  --radius-control: 0.25rem;
   --radius-sharp: 0.125rem;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.05), 0 8px 24px -14px rgba(17, 17, 19, 0.12);
-  --shadow-elevated: 0 14px 36px -18px rgba(17, 17, 19, 0.20), 0 2px 8px -2px rgba(17, 17, 19, 0.08);
+  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.05), 0 8px 24px -14px rgba(17, 17, 19, 0.14);
+  --shadow-elevated: 0 16px 38px -18px rgba(17, 17, 19, 0.24), 0 2px 8px -2px rgba(17, 17, 19, 0.08);
+  --shadow-dark-panel: 0 20px 44px -22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   accent-color: var(--color-accent);
 }
@@ -106,6 +112,33 @@ body {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-editorial);
+}
+
+/* Architectural Engineering HQ Glass & Surface Hierarchy */
+.arch-surface-light {
+  background-color: rgba(247, 246, 242, 0.92);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-editorial);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.arch-surface-dark {
+  background-color: rgba(17, 17, 19, 0.84);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-editorial);
+  box-shadow: var(--shadow-dark-panel);
+}
+
+.arch-rule-light {
+  background-color: var(--color-border);
+}
+
+.arch-rule-dark {
+  background-color: var(--color-border-dark);
 }
 
 /* Accessible focus outline baseline */
@@ -496,7 +529,9 @@ dialog[open]::backdrop {
   .depth-layer-card,
   .scrolly-parallax-stage,
   .scrolly-frosted-plaque,
-  .editorial-surface {
+  .editorial-surface,
+  .arch-surface-light,
+  .arch-surface-dark {
     background-color: Canvas;
     backdrop-filter: none;
     border: 1px solid ButtonBorder;
@@ -562,7 +597,9 @@ dialog[open]::backdrop {
   .depth-layer-card,
   .scrolly-parallax-stage,
   .scrolly-frosted-plaque,
-  .editorial-surface {
+  .editorial-surface,
+  .arch-surface-light,
+  .arch-surface-dark {
     background: #ffffff !important;
     backdrop-filter: none !important;
     box-shadow: none !important;

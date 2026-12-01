@@ -239,14 +239,14 @@ export function ProjectDetailModal({
       onKeyDown={handleDialogKeyDown}
       className={[
         // NEVER set display unconditionally on <dialog>; scope flex to [open]
-        'm-auto max-h-[90dvh] w-[min(96vw,1060px)] max-w-none flex-col overflow-hidden rounded-[10px] border border-[#111113]/22 bg-[#FAF9F5] p-0 text-[#111113] shadow-[0_32px_90px_-24px_rgba(2,6,23,0.65)]',
+        'm-auto max-h-[90dvh] w-[min(96vw,1060px)] max-w-none flex-col overflow-hidden rounded-[8px] border border-[#111113]/22 bg-[#F7F6F2] p-0 text-[#111113] shadow-[0_32px_90px_-24px_rgba(17,17,19,0.65)]',
         'open:flex [&:modal]:overscroll-contain',
       ].join(' ')}
     >
       {currentProject ? (
         <>
           {/* Modal Sticky Editorial Header */}
-          <header className="shrink-0 border-b border-[#111113]/14 bg-[#F4F2EC] px-4 py-3.5 sm:px-6 sm:py-4">
+          <header className="shrink-0 border-b border-[#111113]/14 bg-[#EFECE6] px-4 py-3.5 sm:px-6 sm:py-4">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] font-semibold tracking-[0.1em] text-[#475569] uppercase">
@@ -263,12 +263,12 @@ export function ProjectDetailModal({
                   <span className="text-[#1E293B]">{role}</span>
                 </div>
 
-                <h1
+                <h2
                   id={titleId}
                   className="font-display text-balance text-lg leading-[1.12] font-extrabold tracking-[-0.03em] text-[#111113] sm:text-2xl"
                 >
                   {title}
-                </h1>
+                </h2>
               </div>
 
               <button
@@ -276,7 +276,7 @@ export function ProjectDetailModal({
                 autoFocus
                 onClick={handleRequestClose}
                 aria-label={t.arsenal.closeDialog}
-                className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[#111113]/18 bg-white text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#111113] hover:bg-[#111113] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+                className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-[#111113]/18 bg-white text-[#111113] transition-[border-color,background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#111113] hover:bg-[#111113] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
