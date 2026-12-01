@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <link rel="preload" href="/assets/chapters/office_hq.glb" as="fetch" crossorigin fetchpriority="high" />
+    <link rel="preload" href="/assets/chapters/sunset_ocean_sky_equirect.jpg" as="image" crossorigin fetchpriority="high" />
+    <script>
+      try {
+        var storedLang = localStorage.getItem('portfolio-lang');
+        if (storedLang === 'vi' || storedLang === 'en') {
+          document.documentElement.lang = storedLang;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nguyen Duy Khuong — Full-Stack &amp; DevOps Engineer</title>
+    <meta
+      name="description"
+      content="Portfolio of Nguyen Duy Khuong (Nguyễn Duy Khương) — Full-Stack &amp; DevOps Engineer specializing in React 19, Next.js 16, Spring Boot 4, Laravel 12, Linux HA Infrastructure, and Google Gemini AI Integration."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

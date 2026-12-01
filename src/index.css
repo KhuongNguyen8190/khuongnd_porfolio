@@ -1,0 +1,600 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --color-scheme: light;
+
+  /* 60-30-10 Editorial Light Mode Design Tokens */
+  /* 60% Neutral warm off-white canvas & deep architectural charcoal */
+  --color-canvas: #F7F6F2;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #EFECE6;
+  --color-surface-muted: #E4E1DA;
+  --color-surface-dark: #111113;
+
+  /* High-contrast ink tokens (WCAG AA+) */
+  --color-ink: #111113;
+  --color-ink-secondary: #2F333A;
+  --color-ink-muted: #525866;
+
+  /* 10% Single disciplined architectural accent */
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-ink: #FFFFFF;
+  --color-accent-secondary: #1E3A5F;
+  --color-signal: #B45309;
+
+  /* 30% Crisp 1px hairline structure */
+  --color-border: rgba(17, 17, 19, 0.12);
+  --color-border-strong: rgba(17, 17, 19, 0.24);
+
+  /* Consistent editorial geometry & bespoke motion curve */
+  --radius-editorial: 0.5rem;
+  --radius-sharp: 0.125rem;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.05), 0 8px 24px -14px rgba(17, 17, 19, 0.12);
+  --shadow-elevated: 0 14px 36px -18px rgba(17, 17, 19, 0.20), 0 2px 8px -2px rgba(17, 17, 19, 0.08);
+
+  accent-color: var(--color-accent);
+}
+
+html {
+  overflow: hidden;
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size-adjust: from-font;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--color-ink);
+}
+
+/* Editorial Typography Roles */
+.font-display,
+.editorial-display {
+  font-family: var(--font-display);
+  font-size-adjust: cap-height from-font;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.editorial-body {
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  text-wrap: pretty;
+  max-width: 65ch;
+}
+
+.editorial-mono,
+.editorial-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  line-height: 1.35;
+}
+
+.editorial-hairline {
+  border-color: var(--color-border);
+}
+
+.editorial-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-editorial);
+}
+
+/* Accessible focus outline baseline */
+:where(a:any-link, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Skip Link: strictly hidden off-screen until keyboard focus-visible */
+.skip-link {
+  position: fixed;
+  inset-block-start: -10rem;
+  inset-inline-start: 1rem;
+  z-index: 60;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  inset-block-start: 0.75rem;
+  inset-inline-start: 1rem;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  overflow: visible;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-editorial);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-elevated);
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* Architectural Blueprint Dot & Hairline Grid */
+.blueprint-grid {
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 1px 1px,
+      rgba(17, 17, 19, 0.08) 1px,
+      transparent 0),
+    linear-gradient(to right,
+      rgba(17, 17, 19, 0.035) 1px,
+      transparent 1px),
+    linear-gradient(to bottom,
+      rgba(17, 17, 19, 0.035) 1px,
+      transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+}
+
+/* Refined Translucent Editorial Card with Crisp 1px Hairline Border */
+.glass-card {
+  background-color: color-mix(in oklab, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* Slide Host Transitions (respects prefers-reduced-motion) */
+.slide-stage-host {
+  transition: opacity 480ms var(--ease-editorial);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slide-stage-host {
+    transition:
+      opacity 540ms var(--ease-editorial),
+      transform 540ms var(--ease-editorial);
+  }
+}
+
+/* Magnetic CTA Compositor Layer Hint (fine pointer + full motion only) */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .magnetic-cta {
+    will-change: transform;
+  }
+}
+
+/* Split-Text Character Safety under Reduced Motion */
+.split-char {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-char {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+/* Multi-Layer ScrollyTelling Stage Utilities */
+.scrolly-stage-section {
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.scrolly-frosted-plaque {
+  background-color: color-mix(in oklab, var(--color-canvas) 92%, #ffffff);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* Direct-on-Background Typography Legibility Scrims */
+.scrolly-direct-light {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 14px rgba(247, 246, 242, 0.88);
+}
+
+.scrolly-direct-dark {
+  text-shadow:
+    0 1px 2px rgba(10, 11, 14, 0.92),
+    0 3px 16px rgba(10, 11, 14, 0.86);
+}
+
+.scrolly-direct-light .gradient-text,
+.scrolly-direct-dark .gradient-text {
+  text-shadow: none;
+}
+
+.scrolly-open-stage-light {
+  background: linear-gradient(135deg,
+      rgba(247, 246, 242, 0.84) 0%,
+      rgba(247, 246, 242, 0.68) 60%,
+      rgba(247, 246, 242, 0.52) 100%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.scrolly-open-stage-dark {
+  background: linear-gradient(135deg,
+      rgba(17, 17, 19, 0.84) 0%,
+      rgba(17, 17, 19, 0.72) 60%,
+      rgba(17, 17, 19, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.68);
+}
+
+.scrolly-torn-shadow {
+  filter: drop-shadow(0 6px 14px rgba(17, 17, 19, 0.14));
+}
+
+.scrolly-etched-mesh {
+  background-image:
+    linear-gradient(to right,
+      rgba(15, 118, 110, 0.10) 1px,
+      transparent 1px),
+    linear-gradient(to bottom,
+      rgba(17, 17, 19, 0.08) 1px,
+      transparent 1px);
+  background-size: 36px 36px, 36px 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrolly-pinned-layer {
+    position: static !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* Editorial Depth Card with Crisp 1px Border Transition */
+.depth-layer-card {
+  position: relative;
+  background-color: color-mix(in oklab, var(--color-surface) 94%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-editorial);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 200ms var(--ease-editorial),
+    box-shadow 200ms var(--ease-editorial),
+    transform 220ms var(--ease-editorial);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .depth-layer-card:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border-strong));
+    box-shadow: var(--shadow-elevated);
+  }
+}
+
+/* Multi-plane 2D Parallax Stage Wrapper */
+.scrolly-parallax-stage {
+  position: relative;
+  overflow: clip;
+  background-color: color-mix(in oklab, var(--color-surface) 92%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-editorial);
+  box-shadow: var(--shadow-card);
+}
+
+/* Fine Architectural Schematic Sub-Grid */
+.schematic-subgrid {
+  background-image:
+    linear-gradient(to right,
+      rgba(17, 17, 19, 0.045) 1px,
+      transparent 1px),
+    linear-gradient(to bottom,
+      rgba(17, 17, 19, 0.045) 1px,
+      transparent 1px);
+  background-size: 24px 24px, 24px 24px;
+}
+
+/* Disciplined Single-Accent Text Emphasis (NO purple/indigo-to-pink gradients) */
+.gradient-text {
+  color: var(--color-accent);
+}
+
+/* Subtle Status Pulse Ring (Opt-in to motion per modern-web-guidance) */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-pulse-ring {
+    animation: pulse-ring 2.4s var(--ease-editorial) infinite;
+  }
+}
+
+/* Progressive Enhancement: Native CSS Scroll-Driven Entry/Exit Reveal */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes scrolly-layer-enter-exit {
+      entry 0% {
+        opacity: 0.72;
+        transform: translate3d(0, 12px, 0);
+      }
+
+      entry 100%,
+      exit 0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+
+      exit 100% {
+        opacity: 0.85;
+        transform: translate3d(0, -8px, 0);
+      }
+    }
+
+    .css-view-layer {
+      animation: scrolly-layer-enter-exit auto linear both;
+      animation-timeline: view(block);
+    }
+  }
+}
+
+/* Safe Reveal Baseline */
+[data-reveal] {
+  opacity: 1;
+}
+
+/* Scroll Progress Bar Fallback Styling */
+.scroll-progress-bar {
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-progress, 0));
+}
+
+/* Native Top-Layer <dialog> Entry/Exit Transitions with @starting-style */
+dialog {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-editorial);
+  transition-behavior: allow-discrete;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+}
+
+dialog[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  @starting-style {
+    dialog[open] {
+      transform: translate3d(0, 10px, 0) scale(0.985);
+    }
+  }
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(17, 17, 19, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-editorial);
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: rgba(17, 17, 19, 0.72);
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: rgba(17, 17, 19, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+/* Smooth 240ms Root View Transition Crossfade (Language Switching) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 240ms;
+    animation-timing-function: var(--ease-editorial);
+  }
+}
+
+/* Windows High Contrast / Forced Colors Mode Support */
+@media (forced-colors: active) {
+  :root {
+    --color-canvas: Canvas;
+    --color-surface: Canvas;
+    --color-surface-elevated: Canvas;
+    --color-surface-muted: Canvas;
+    --color-surface-dark: Canvas;
+    --color-ink: CanvasText;
+    --color-ink-secondary: CanvasText;
+    --color-ink-muted: GrayText;
+    --color-accent: Highlight;
+    --color-accent-hover: Highlight;
+    --color-accent-ink: HighlightText;
+    --color-accent-secondary: LinkText;
+    --color-signal: Highlight;
+    --color-border: ButtonBorder;
+    --color-border-strong: CanvasText;
+    --shadow-card: none;
+    --shadow-elevated: none;
+  }
+
+  .gradient-text {
+    color: CanvasText;
+  }
+
+  .glass-card,
+  .depth-layer-card,
+  .scrolly-parallax-stage,
+  .scrolly-frosted-plaque,
+  .editorial-surface {
+    background-color: Canvas;
+    backdrop-filter: none;
+    border: 1px solid ButtonBorder;
+    box-shadow: none;
+  }
+
+  .scrolly-torn-shadow {
+    filter: none;
+  }
+
+  .blueprint-grid,
+  .schematic-subgrid,
+  .scrolly-etched-mesh,
+  .scrolly-open-stage-light,
+  .scrolly-open-stage-dark {
+    background-image: none;
+  }
+
+  .scrolly-direct-light,
+  .scrolly-direct-dark {
+    text-shadow: none;
+  }
+}
+
+/* Print / PDF Summary Stylesheet */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .blueprint-grid,
+  .schematic-subgrid,
+  .scrolly-etched-mesh {
+    background: #ffffff !important;
+  }
+
+  .scrolly-open-stage-light,
+  .scrolly-open-stage-dark {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
+  .scrolly-direct-light,
+  .scrolly-direct-dark {
+    text-shadow: none !important;
+  }
+
+  .glass-card,
+  .depth-layer-card,
+  .scrolly-parallax-stage,
+  .scrolly-frosted-plaque,
+  .editorial-surface {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .scrolly-torn-shadow {
+    filter: none !important;
+  }
+
+  .gradient-text {
+    color: #111113 !important;
+  }
+
+  section,
+  footer,
+  article,
+  li {
+    break-inside: avoid;
+  }
+}
+
+/* Global Scrollbar Suppression */
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

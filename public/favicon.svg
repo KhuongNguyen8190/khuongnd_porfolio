@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A1D23" />
+      <stop offset="1" stop-color="#0D0E12" />
+    </linearGradient>
+    <linearGradient id="teal-grad" x1="38" y1="18" x2="54" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4" />
+      <stop offset="0.55" stop-color="#2DD4BF" />
+      <stop offset="1" stop-color="#0F766E" />
+    </linearGradient>
+    <linearGradient id="rim-grad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.55" />
+      <stop offset="0.5" stop-color="#2DD4BF" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#0F766E" stop-opacity="0.45" />
+    </linearGradient>
+  </defs>
+
+  <!-- Architectural dark squircle badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg-grad)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#rim-grad)" stroke-width="1.5" />
+
+  <!-- Subtle top-left engineering status dot (matches HUD pill) -->
+  <circle cx="11.5" cy="11.5" r="2.2" fill="#2DD4BF" />
+
+  <!-- Geometric 'N' in warm architectural off-white -->
+  <path
+    d="M12.5 46V18H18.2L25.3 36.8V18H30.8V46H25.1L18 27.2V46H12.5Z"
+    fill="#F7F6F2"
+  />
+
+  <!-- 'K' vertical stem -->
+  <rect x="35.5" y="18" width="5.5" height="28" fill="#F7F6F2" />
+
+  <!-- 'K' right arms / terminal chevron in signature teal -->
+  <path
+    d="M40.5 32L48.2 18H54.2L46.4 32L54.2 46H48.2L40.5 32Z"
+    fill="url(#teal-grad)"
+  />
+</svg>

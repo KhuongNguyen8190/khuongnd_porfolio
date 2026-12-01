@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nguyễn Duy Khương — CV IT HelpDesk / Hỗ Trợ Kỹ Thuật</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        font-size: 100%;
+        --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+
+        --color-ink: #0f172a;
+        --color-ink-body: #1e293b;
+        --color-ink-muted: #475569;
+        --color-accent: #0f4c81;
+        --color-accent-soft: #f0f6fb;
+        --color-link: #1d4ed8;
+        --color-link-border: rgba(29, 78, 216, 0.45);
+        --color-border: #cbd5e1;
+        --color-border-strong: #0f4c81;
+        --color-paper: #ffffff;
+        --color-screen-bg: #eef2f6;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm 10mm 12mm;
+      }
+
+      html {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 0.775rem;
+        line-height: 1.42;
+        color: var(--color-ink-body);
+        background-color: var(--color-paper);
+        text-align: start;
+      }
+
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      dl,
+      dt,
+      dd {
+        margin: 0;
+        padding: 0;
+      }
+
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+      }
+
+      p,
+      li,
+      dd {
+        text-wrap: pretty;
+      }
+
+      a:any-link {
+        color: var(--color-link);
+        text-decoration: underline;
+        text-decoration-color: var(--color-link-border);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
+        overflow-wrap: break-word;
+      }
+
+      a:any-link:hover {
+        color: var(--color-accent);
+        text-decoration-color: currentColor;
+      }
+
+      .cv-sheet {
+        inline-size: 100%;
+        max-inline-size: 186mm;
+        margin-inline: auto;
+        background-color: var(--color-paper);
+      }
+
+      @media screen {
+        body {
+          background-color: var(--color-screen-bg);
+          padding-block: 1.5rem;
+          padding-inline: 1rem;
+        }
+
+        .cv-sheet {
+          max-inline-size: 210mm;
+          padding-block: 11mm;
+          padding-inline: 13mm;
+          box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+          border-radius: 4px;
+        }
+      }
+
+      /* Header */
+      .cv-header {
+        text-align: center;
+        padding-block-end: 0.52rem;
+        margin-block-end: 0.58rem;
+        border-block-end: 1.5pt solid var(--color-border-strong);
+      }
+
+      .cv-name {
+        font-size: 1.52rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 1.15;
+        color: var(--color-ink);
+      }
+
+      .cv-title {
+        margin-block-start: 0.18rem;
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        line-height: 1.25;
+      }
+
+      .contact-list {
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        flex-wrap: balance;
+        justify-content: center;
+        align-items: center;
+        gap: 0.25rem 0.9rem;
+        margin-block-start: 0.4rem;
+        font-size: 0.74rem;
+        color: var(--color-ink-body);
+      }
+
+      .contact-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-inline-size: 0;
+      }
+
+      .contact-icon {
+        inline-size: 0.82em;
+        block-size: 0.82em;
+        flex-shrink: 0;
+        color: var(--color-accent);
+      }
+
+      .contact-item a:any-link {
+        color: var(--color-ink-body);
+        text-decoration-color: var(--color-border);
+      }
+
+      .contact-item a.github-link:any-link {
+        color: var(--color-link);
+        font-weight: 600;
+        text-decoration-color: var(--color-link-border);
+      }
+
+      /* Sections */
+      .cv-section:not(:last-child) {
+        margin-block-end: 0.58rem;
+      }
+
+      .section-heading {
+        font-size: 0.81rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        border-block-end: 1pt solid var(--color-border-strong);
+        padding-block-end: 0.14rem;
+        margin-block-end: 0.36rem;
+        line-height: 1.25;
+      }
+
+      .summary-text {
+        line-height: 1.44;
+        color: var(--color-ink-body);
+      }
+
+      /* Skills Matrix */
+      .skills-grid {
+        display: grid;
+        grid-template-columns: 12.2rem minmax(0, 1fr);
+        row-gap: 0.24rem;
+        column-gap: 0.65rem;
+        align-items: baseline;
+      }
+
+      .skills-label {
+        font-weight: 700;
+        color: var(--color-ink);
+        font-size: 0.745rem;
+      }
+
+      .skills-value {
+        color: var(--color-ink-body);
+        font-size: 0.745rem;
+        line-height: 1.38;
+        min-inline-size: 0;
+      }
+
+      /* Experience & Projects */
+      .entry-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 0.75rem;
+      }
+
+      .entry-title-group {
+        font-size: 0.81rem;
+        font-weight: 700;
+        color: var(--color-ink);
+        line-height: 1.3;
+        min-inline-size: 0;
+      }
+
+      .entry-role {
+        font-weight: 600;
+        color: var(--color-accent);
+      }
+
+      .entry-period {
+        margin-inline-start: auto;
+        font-size: 0.735rem;
+        font-weight: 600;
+        color: var(--color-ink-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .exp-subtitle {
+        font-size: 0.77rem;
+        font-weight: 700;
+        color: var(--color-accent);
+        margin-block-start: 0.1rem;
+      }
+
+      .meta-line {
+        font-size: 0.74rem;
+        line-height: 1.38;
+        margin-block-start: 0.15rem;
+        color: var(--color-ink-body);
+      }
+
+      .meta-label {
+        font-weight: 700;
+        color: var(--color-ink);
+      }
+
+      .links-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.15rem 0.45rem;
+        margin-block-start: 0.2rem;
+        padding-block: 0.18rem;
+        padding-inline: 0.45rem;
+        background-color: var(--color-accent-soft);
+        border-inline-start: 2.5pt solid var(--color-accent);
+        border-radius: 2px;
+        font-size: 0.725rem;
+        line-height: 1.35;
+      }
+
+      .link-sep {
+        color: var(--color-ink-muted);
+        user-select: none;
+      }
+
+      .demo-account {
+        font-family: var(--font-mono);
+        font-size: 0.685rem;
+        font-weight: 600;
+        color: var(--color-ink);
+        background-color: var(--color-paper);
+        border: 0.75pt solid var(--color-border);
+        border-radius: 2px;
+        padding-block: 0.03rem;
+        padding-inline: 0.3rem;
+      }
+
+      .bullet-list {
+        list-style: disc;
+        padding-inline-start: 1.05rem;
+        margin-block-start: 0.24rem;
+      }
+
+      .bullet-list li {
+        font-size: 0.745rem;
+        line-height: 1.4;
+        break-inside: avoid;
+      }
+
+      .bullet-list li:not(:last-child) {
+        margin-block-end: 0.18rem;
+      }
+
+      .project-card {
+        break-inside: avoid;
+      }
+
+      .project-card:not(:last-child) {
+        margin-block-end: 0.62rem;
+        padding-block-end: 0.52rem;
+        border-block-end: 0.5pt solid #e2e8f0;
+      }
+
+      /* Page 2 Explicit Start */
+      .page-break-before {
+        break-before: page;
+        page-break-before: always;
+      }
+
+      .page-two-section:not(:last-child) {
+        margin-block-end: 0.78rem;
+      }
+
+      /* Education */
+      .edu-item {
+        break-inside: avoid;
+      }
+
+      .edu-item:not(:last-child) {
+        margin-block-end: 0.46rem;
+        padding-block-end: 0.38rem;
+        border-block-end: 0.5pt solid #e2e8f0;
+      }
+
+      .edu-detail {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.2rem 0.5rem;
+        margin-block-start: 0.14rem;
+        font-size: 0.745rem;
+        color: var(--color-ink-body);
+      }
+
+      .edu-gpa {
+        font-weight: 700;
+        color: var(--color-accent);
+      }
+
+      /* Certifications & Interests */
+      .compact-dl {
+        display: grid;
+        grid-template-columns: 7.8rem minmax(0, 1fr);
+        row-gap: 0.22rem;
+        column-gap: 0.55rem;
+        align-items: baseline;
+        font-size: 0.745rem;
+      }
+
+      .compact-dl dt {
+        font-weight: 700;
+        color: var(--color-ink);
+      }
+
+      .compact-dl dd {
+        color: var(--color-ink-body);
+        min-inline-size: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="cv-sheet">
+      <!-- HEADER -->
+      <header class="cv-header">
+        <h1 class="cv-name">NGUYỄN DUY KHƯƠNG</h1>
+        <p class="cv-title">IT HELPDESK / CHUYÊN VIÊN HỖ TRỢ KỸ THUẬT &amp; VẬN HÀNH HỆ THỐNG</p>
+        <ul class="contact-list">
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <a href="tel:0587792049">0587792049</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <a href="mailto:ngkhg8190@gmail.com">ngkhg8190@gmail.com</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />
+            </svg>
+            <a class="github-link" href="https://github.com/KhuongNguyen8190" target="_blank" rel="noopener noreferrer">https://github.com/KhuongNguyen8190</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>Đường số 1, P. Hiệp Bình, TP. Thủ Đức, TP.HCM</span>
+          </li>
+        </ul>
+      </header>
+
+      <!-- SUMMARY -->
+      <section class="cv-section" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" class="section-heading">Giới thiệu &amp; Mục tiêu nghề nghiệp</h2>
+        <p class="summary-text">
+          Nhân sự IT kết hợp vững chắc giữa <strong>Hỗ trợ người dùng &amp; Xử lý sự cố (HelpDesk L1/L2)</strong> và nền tảng
+          <strong>Quản trị Hệ thống – Mạng (Linux, Fortinet SD-WAN/VPN, DNS, Firewall)</strong>. Có <strong>6 tháng kinh nghiệm thực tế tại ALI Corp</strong>
+          trực tiếp tiếp nhận, hướng dẫn thao tác ứng dụng và giải quyết sự cố cho khách hàng, tài xế, đối tác qua kênh Zalo Ops;
+          đồng thời vận hành, giám sát <strong>29 server Linux (99.9% SLA)</strong>, truy vết log/dữ liệu tìm nguyên nhân gốc (RCA) và
+          tự động hóa quy trình báo cáo bằng <strong>Google Gemini AI</strong> (rút ngắn 95% thời gian phân tích ticket). Mong muốn đồng hành ở vị trí
+          <strong>IT HelpDesk / IT Support</strong> để đảm bảo hạ tầng ổn định và hỗ trợ người dùng nhanh chóng, chuẩn xác.
+        </p>
+      </section>
+
+      <!-- TECHNICAL SKILLS -->
+      <section class="cv-section" aria-labelledby="skills-heading">
+        <h2 id="skills-heading" class="section-heading">Kỹ năng chuyên môn</h2>
+        <dl class="skills-grid">
+          <dt class="skills-label">Hỗ trợ Người dùng &amp; SLA:</dt>
+          <dd class="skills-value">
+            Tiếp nhận &amp; phân loại sự cố (Zalo Ops, Slack, Telegram), hướng dẫn thao tác phần mềm, lắng nghe &amp; xoa dịu người dùng,
+            bàn giao ca trực, lập báo cáo vận hành định kỳ &amp; phân tích nguyên nhân gốc (Ticket RCA).
+          </dd>
+
+          <dt class="skills-label">Quản trị Hệ thống &amp; Mạng:</dt>
+          <dd class="skills-value">
+            Linux (Ubuntu, CentOS 7), Systemd, Bash/Shell scripting, DNS nội bộ (BIND9), Nginx HA, Keepalived VRRP,
+            Certbot SSL, Mạng doanh nghiệp Fortinet (FortiGate NGFW, FortiManager, FortiAnalyzer), SD-WAN, BGP/OSPF, IPsec VPN, PNETLab.
+          </dd>
+
+          <dt class="skills-label">Giám sát &amp; Bảo mật:</dt>
+          <dd class="skills-value">
+            ELK Stack (Elasticsearch, Filebeat, Kibana), Prometheus, Grafana, Alertmanager; Firewall IPTables/UFW, Fail2ban,
+            Nginx WAF, AbuseIPDB, kiểm tra &amp; vá lỗ hổng bảo mật khẩn cấp (CVE Patching).
+          </dd>
+
+          <dt class="skills-label">Cơ sở Dữ liệu &amp; Truy vết:</dt>
+          <dd class="skills-value">
+            MySQL / MariaDB (truy vấn đối soát, Slow Log), PostgreSQL, SQL Server, Redis, Firebase — phục vụ kiểm tra lỗi dữ liệu và đối soát nghiệp vụ.
+          </dd>
+
+          <dt class="skills-label">Phần mềm, Văn phòng &amp; AI:</dt>
+          <dd class="skills-value">
+            Microsoft Office, Google Workspace, Git/GitHub, Docker, GitLab CI/CD, Ansible; Java (Spring Boot), JS/TS (Next.js, React),
+            PHP (Laravel), Python; Google Gemini AI SDK, ChatGPT, GitHub Copilot (tự động hóa đọc log &amp; báo cáo).
+          </dd>
+
+          <dt class="skills-label">Ngoại ngữ &amp; Kỹ năng mềm:</dt>
+          <dd class="skills-value">
+            Tiếng Anh đọc hiểu tài liệu kỹ thuật &amp; giao tiếp tốt (Chứng chỉ <strong>Top Notch 2</strong>); giao tiếp khéo léo, làm việc nhóm, quản lý thời gian và chịu áp lực trực ca.
+          </dd>
+        </dl>
+      </section>
+
+      <!-- WORK EXPERIENCE -->
+      <section class="cv-section" aria-labelledby="experience-heading">
+        <h2 id="experience-heading" class="section-heading">Kinh nghiệm làm việc</h2>
+        <article>
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              CÔNG TY CỔ PHẦN CÔNG NGHỆ ALI (ALI CORP)
+            </h3>
+            <span class="entry-period">05/2026 – 10/2026 (6 Tháng)</span>
+          </div>
+          <p class="exp-subtitle">Chuyên Viên Hỗ Trợ Kỹ Thuật &amp; Vận Hành Hệ Thống (IT HelpDesk / System &amp; DevOps Support)</p>
+          <p class="meta-line">
+            <span class="meta-label">Phạm vi hệ thống:</span>
+            Hạ tầng Cloud Production gồm <strong>29 Server Linux</strong> (App Tier: 192.168.2.0/24, Data Tier: 192.168.1.0/24)
+            phục vụ hệ sinh thái ứng dụng đặt xe &amp; điều phối quy mô quốc gia (VnTaxi, VnDriver, SuperApp, SME Dispatcher và đối tác GSM Xanh SM).
+          </p>
+          <ul class="bullet-list">
+            <li>
+              <strong>Tiếp nhận &amp; Hỗ trợ Sự cố Người dùng (L1/L2 Support):</strong> Trực kênh hỗ trợ <strong>Zalo Ops</strong>, tiếp nhận phản ánh từ khách hàng,
+              chủ xe và tài xế; hướng dẫn thao tác ứng dụng, giải đáp thắc mắc và xử lý kịp thời các tình huống gián đoạn dịch vụ.
+            </li>
+            <li>
+              <strong>Truy vết Lỗi &amp; Đối soát Dữ liệu (Troubleshooting &amp; RCA):</strong> Phối hợp truy vấn dữ liệu hệ thống (<strong>MySQL, Redis</strong>)
+              và phân tích log tập trung qua <strong>ELK Stack (Kibana)</strong> để làm rõ nguyên nhân các ca sai lệch đơn hàng, trôi vị trí chuyến đi và lệch cước phí với đối tác GSM Xanh SM.
+            </li>
+            <li>
+              <strong>Vận hành Hạ tầng, Mạng &amp; Duy trì 99.9% SLA:</strong> Quản trị cụm Nginx Load Balancer + Keepalived VRRP (chuyển đổi dự phòng &lt;2s),
+              triển khai DNS nội bộ BIND9, tự động hóa gia hạn chứng chỉ SSL (*.ali.vn) và cấu hình Ansible/GitLab CI; giám sát 29 VMs trên <strong>Grafana &amp; Prometheus</strong>
+              (xử lý triệt để lỗi thu thập PHP-FPM Exporter từ 16.700+ về 0).
+            </li>
+            <li>
+              <strong>Bảo mật Hệ thống &amp; Xử lý Sự cố Khẩn cấp:</strong> Triển khai Fail2ban + Kernel IPTables chặn <strong>87.000+ IP quét lỗ hổng</strong>;
+              tích hợp cảnh báo AbuseIPDB lên Kibana và xử lý hotfix lỗ hổng bảo mật PHP2Shell (CVE-2026-109618/19) qua Nginx WAF &amp; biên dịch PHP 7.4 trên CentOS 7.
+            </li>
+            <li>
+              <strong>Quản lý Ca trực, Báo cáo &amp; Tự động hóa bằng AI:</strong> Quản lý quy trình bàn giao ca trực, thiết lập hệ thống gửi báo cáo ca trực hằng ngày (06:00 AM)
+              và báo cáo xu hướng 5 tuần qua Slack/Zalo; phát triển NOC Dashboard (Next.js) và trợ lý <strong>AI Copilot (Google Gemini AI)</strong> giúp rút ngắn thời gian điều tra nguyên nhân ticket (RCA) từ <strong>30 phút xuống dưới 10 giây</strong> (giảm 95%).
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- FEATURED PROJECTS (Clean Page 2 Start) -->
+      <section id="featured-projects" class="cv-section page-two-section page-break-before" aria-labelledby="projects-heading">
+        <h2 id="projects-heading" class="section-heading">Dự án kỹ thuật &amp; mạng tiêu biểu</h2>
+
+        <!-- Project 1: SD-WAN (Prioritized for IT HelpDesk) -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              THIẾT KẾ &amp; TRIỂN KHAI MẠNG SD-WAN DOANH NGHIỆP
+              <span class="entry-role"> — Đồng Nghiên cứu</span>
+            </h3>
+            <span class="entry-period">Đồ án Chuyên ngành</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Công nghệ &amp; Thiết bị:</span>
+            Fortinet (FortiGate NGFW, FortiManager, FortiAnalyzer), SD-WAN, BGP, OSPF, IPsec VPN, PNETLab.
+          </p>
+          <ul class="bullet-list">
+            <li>
+              Thiết kế mô hình mạng doanh nghiệp Hub-and-Spoke sử dụng thiết bị tường lửa Fortinet; thiết lập kết nối bảo mật <strong>IPsec VPN</strong>
+              và định tuyến động (BGP, OSPF) giữa trụ sở chính và các chi nhánh.
+            </li>
+            <li>
+              Cấu hình chính sách điều hướng lưu lượng tự động theo SLA và chuyển đổi dự phòng đường truyền WAN (failover) dựa trên các chỉ số đo kiểm mạng thực tế:
+              <strong>độ trễ (latency), rung pha (jitter) và tỷ lệ mất gói (packet-loss)</strong>.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 2: KOI Coffee POS -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              HỆ THỐNG QUẢN LÝ BÁN HÀNG &amp; POS KOI COFFEE
+              <span class="entry-role"> — Phát triển &amp; Triển khai Vận hành</span>
+            </h3>
+            <span class="entry-period">05/2026 – 06/2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Công nghệ:</span>
+            React 19, Java 25, Spring Boot 4, Spring Security, PostgreSQL (Aiven), WebSocket (STOMP/SockJS), VietQR, Docker, Vercel, Render.io.
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">Trải nghiệm thực tế:</span>
+            <a href="https://koicoffeepos.vercel.app/" target="_blank" rel="noopener noreferrer">Live Demo</a>
+            <span class="demo-account">(Admin: admin | 12345)</span>
+            <span class="link-sep">|</span>
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/koi_coffee_frontend" target="_blank" rel="noopener noreferrer">Frontend</a>
+            <span class="link-sep">&middot;</span>
+            <a href="https://github.com/KhuongNguyen8190/koi_coffee_backend" target="_blank" rel="noopener noreferrer">Backend</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Xây dựng &amp; triển khai hoàn chỉnh hệ thống POS điểm bán qua luồng CI/CD; tích hợp tạo mã <strong>VietQR động</strong> theo từng đơn hàng
+              giúp thu ngân thao tác nhanh và hạn chế sai sót giao dịch.
+            </li>
+            <li>
+              Triển khai phân quyền người dùng (RBAC) và cơ chế <strong>&ldquo;Single Session&rdquo;</strong> qua WebSocket để tự động đăng xuất phiên trùng lặp,
+              đồng bộ trạng thái đơn hàng theo thời gian thực và đảm bảo tính toàn vẹn dữ liệu đối soát ca làm việc.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 3: Realme GT8 -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              LANDING PAGE &amp; CHATBOT HỖ TRỢ AI REALME GT8
+              <span class="entry-role"> — Tích hợp AI &amp; Tối ưu</span>
+            </h3>
+            <span class="entry-period">07/2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Công nghệ:</span>
+            Next.js 16, React 19, TypeScript, Tailwind CSS v4, Zustand, Zod, Framer Motion, Google Gemini API (Gemini 3.1 Flash-Lite).
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">Trải nghiệm thực tế:</span>
+            <a href="https://realme-gt8-landingpage.vercel.app/" target="_blank" rel="noopener noreferrer">Live Demo</a>
+            <span class="link-sep">|</span>
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/realme_gt8_landingpage" target="_blank" rel="noopener noreferrer">Source Code</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Tích hợp <strong>Chatbot AI (Google Gemini)</strong> đóng vai trò trợ lý giải đáp thắc mắc thông số kỹ thuật, giá bán và ưu đãi cho người dùng 24/7;
+              xây dựng API Route Handlers đồng bộ dữ liệu đăng ký theo thời gian thực về hệ thống quản lý.
+            </li>
+            <li>
+              Tối ưu hiệu năng tải trang đạt <strong>90+ Google PageSpeed Insights</strong>, đảm bảo trải nghiệm ổn định trên đa thiết bị.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 4: TN Clothes -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              NỀN TẢNG THƯƠNG MẠI ĐIỆN TỬ &amp; ADMIN CMS TN CLOTHES
+              <span class="entry-role"> — Full-Stack Developer</span>
+            </h3>
+            <span class="entry-period">01/2026 – 02/2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Công nghệ:</span>
+            Next.js 16 (React 19), Laravel 12 (PHP 8.2, Sanctum), MySQL, Recharts, Tailwind CSS v4.
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/clothe_shop_frontend" target="_blank" rel="noopener noreferrer">Frontend</a>
+            <span class="link-sep">&middot;</span>
+            <a href="https://github.com/KhuongNguyen8190/clothe_shop_backend" target="_blank" rel="noopener noreferrer">Backend</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Thiết kế hệ thống kết nối API RESTful bảo mật (Laravel Sanctum) với giao diện quản trị CMS hỗ trợ theo dõi đơn hàng,
+              biểu đồ thống kê vận hành (Recharts) và tối ưu tìm kiếm sản phẩm (debounced search).
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- EDUCATION -->
+      <section class="cv-section page-two-section" aria-labelledby="education-heading">
+        <h2 id="education-heading" class="section-heading">Học vấn</h2>
+        <div class="edu-item">
+          <div class="entry-header">
+            <h3 class="entry-title-group">Trường Đại học Công nghệ Thông tin (UIT) – ĐHQG-HCM</h3>
+            <span class="entry-period">2025 – Hiện tại</span>
+          </div>
+          <div class="edu-detail">
+            <span>Cử nhân Công nghệ Thông tin</span>
+            <span class="link-sep">&middot;</span>
+            <span>Dự kiến tốt nghiệp: 2027</span>
+          </div>
+        </div>
+        <div class="edu-item">
+          <div class="entry-header">
+            <h3 class="entry-title-group">Cao đẳng Thực hành FPT Polytechnic Hồ Chí Minh</h3>
+            <span class="entry-period">2021 – 2024</span>
+          </div>
+          <div class="edu-detail">
+            <span>Cử nhân Thực hành Ứng dụng Phần mềm</span>
+            <span class="link-sep">&middot;</span>
+            <span class="edu-gpa">GPA: 9.0 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CERTIFICATIONS & INTERESTS -->
+      <section class="cv-section page-two-section" aria-labelledby="extra-heading">
+        <h2 id="extra-heading" class="section-heading">Chứng chỉ &amp; Tố chất cá nhân</h2>
+        <dl class="compact-dl">
+          <dt>Chứng chỉ:</dt>
+          <dd>Tiếng Anh — <strong>Top Notch 2 Certificate</strong> (Đọc hiểu tài liệu kỹ thuật &amp; Giao tiếp tốt)</dd>
+          <dt>Sở thích &amp; Tố chất:</dt>
+          <dd>
+            <strong>Cờ vua</strong> (Tư duy chiến lược, kiên nhẫn phân tích đa chiều) &middot;
+            <strong>Bóng đá</strong> (Tinh thần đồng đội, thể lực tốt) &middot;
+            <strong>Game chiến thuật &amp; Công nghệ AI</strong> (Phản xạ xử lý sự cố nhanh nhạy, ham học hỏi công nghệ mới)
+          </dd>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>

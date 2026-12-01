@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nguyen Duy Khuong — DevOps &amp; Full-Stack Software Developer CV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        font-size: 100%;
+        --font-sans: "Inter", "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+
+        --color-ink: #0f172a;
+        --color-ink-body: #1e293b;
+        --color-ink-muted: #475569;
+        --color-accent: #0f4c81;
+        --color-accent-soft: #f0f6fb;
+        --color-link: #1d4ed8;
+        --color-link-border: rgba(29, 78, 216, 0.45);
+        --color-border: #cbd5e1;
+        --color-border-strong: #0f4c81;
+        --color-paper: #ffffff;
+        --color-screen-bg: #eef2f6;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm 10mm 12mm;
+      }
+
+      html {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        line-height: 1.4;
+        color: var(--color-ink-body);
+        background-color: var(--color-paper);
+        text-align: start;
+      }
+
+      h1, h2, h3, p, ul, dl, dt, dd {
+        margin: 0;
+        padding: 0;
+      }
+
+      h1, h2, h3 {
+        text-wrap: balance;
+      }
+
+      p, li, dd {
+        text-wrap: pretty;
+      }
+
+      a:any-link {
+        color: var(--color-link);
+        text-decoration: underline;
+        text-decoration-color: var(--color-link-border);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
+        overflow-wrap: break-word;
+      }
+
+      a:any-link:hover {
+        color: var(--color-accent);
+        text-decoration-color: currentColor;
+      }
+
+      .cv-sheet {
+        inline-size: 100%;
+        max-inline-size: 186mm;
+        margin-inline: auto;
+        background-color: var(--color-paper);
+      }
+
+      @media screen {
+        body {
+          background-color: var(--color-screen-bg);
+          padding-block: 1.5rem;
+          padding-inline: 1rem;
+        }
+
+        .cv-sheet {
+          max-inline-size: 210mm;
+          padding-block: 11mm;
+          padding-inline: 13mm;
+          box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+          border-radius: 4px;
+        }
+      }
+
+      /* Header */
+      .cv-header {
+        text-align: center;
+        padding-block-end: 0.55rem;
+        margin-block-end: 0.6rem;
+        border-block-end: 1.5pt solid var(--color-border-strong);
+      }
+
+      .cv-name {
+        font-size: 1.55rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 1.15;
+        color: var(--color-ink);
+      }
+
+      .cv-title {
+        margin-block-start: 0.18rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        line-height: 1.25;
+      }
+
+      .contact-list {
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        flex-wrap: balance;
+        justify-content: center;
+        align-items: center;
+        gap: 0.25rem 0.9rem;
+        margin-block-start: 0.42rem;
+        font-size: 0.74rem;
+        color: var(--color-ink-body);
+      }
+
+      .contact-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-inline-size: 0;
+      }
+
+      .contact-icon {
+        inline-size: 0.82em;
+        block-size: 0.82em;
+        flex-shrink: 0;
+        color: var(--color-accent);
+      }
+
+      .contact-item a:any-link {
+        color: var(--color-ink-body);
+        text-decoration-color: var(--color-border);
+      }
+
+      .contact-item a.github-link:any-link {
+        color: var(--color-link);
+        font-weight: 600;
+        text-decoration-color: var(--color-link-border);
+      }
+
+      /* Sections */
+      .cv-section:not(:last-child) {
+        margin-block-end: 0.62rem;
+      }
+
+      .section-heading {
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        border-block-end: 1pt solid var(--color-border-strong);
+        padding-block-end: 0.14rem;
+        margin-block-end: 0.38rem;
+        line-height: 1.25;
+      }
+
+      .summary-text {
+        line-height: 1.42;
+        color: var(--color-ink-body);
+      }
+
+      /* Skills Matrix */
+      .skills-grid {
+        display: grid;
+        grid-template-columns: 11.4rem 1fr;
+        row-gap: 0.24rem;
+        column-gap: 0.65rem;
+        align-items: baseline;
+      }
+
+      .skills-label {
+        font-weight: 700;
+        color: var(--color-ink);
+        font-size: 0.75rem;
+      }
+
+      .skills-value {
+        color: var(--color-ink-body);
+        font-size: 0.75rem;
+        line-height: 1.36;
+        min-inline-size: 0;
+      }
+
+      /* Experience & Projects */
+      .entry-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 0.75rem;
+      }
+
+      .entry-title-group {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--color-ink);
+        line-height: 1.3;
+        min-inline-size: 0;
+      }
+
+      .entry-role {
+        font-weight: 600;
+        color: var(--color-accent);
+      }
+
+      .entry-period {
+        margin-inline-start: auto;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--color-ink-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .exp-subtitle {
+        font-size: 0.77rem;
+        font-weight: 700;
+        color: var(--color-ink);
+        margin-block-start: 0.1rem;
+      }
+
+      .meta-line {
+        font-size: 0.74rem;
+        line-height: 1.36;
+        margin-block-start: 0.16rem;
+        color: var(--color-ink-body);
+      }
+
+      .meta-label {
+        font-weight: 700;
+        color: var(--color-ink);
+      }
+
+      .links-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.15rem 0.45rem;
+        margin-block-start: 0.2rem;
+        padding-block: 0.18rem;
+        padding-inline: 0.45rem;
+        background-color: var(--color-accent-soft);
+        border-inline-start: 2.5pt solid var(--color-accent);
+        border-radius: 2px;
+        font-size: 0.73rem;
+        line-height: 1.35;
+      }
+
+      .link-sep {
+        color: var(--color-ink-muted);
+        user-select: none;
+      }
+
+      .demo-account {
+        font-family: var(--font-mono);
+        font-size: 0.69rem;
+        font-weight: 600;
+        color: var(--color-ink);
+        background-color: var(--color-paper);
+        border: 0.75pt solid var(--color-border);
+        border-radius: 2px;
+        padding-block: 0.03rem;
+        padding-inline: 0.3rem;
+      }
+
+      .bullet-list {
+        list-style: disc;
+        padding-inline-start: 1.05rem;
+        margin-block-start: 0.24rem;
+      }
+
+      .bullet-list li {
+        font-size: 0.75rem;
+        line-height: 1.38;
+        break-inside: avoid;
+      }
+
+      .bullet-list li:not(:last-child) {
+        margin-block-end: 0.18rem;
+      }
+
+      .project-card {
+        break-inside: avoid;
+      }
+
+      .project-card:not(:last-child) {
+        margin-block-end: 0.68rem;
+        padding-block-end: 0.56rem;
+        border-block-end: 0.5pt solid #e2e8f0;
+      }
+
+      /* Page 2 Explicit Start */
+      .page-break-before {
+        break-before: page;
+        page-break-before: always;
+      }
+
+      .page-two-section:not(:last-child) {
+        margin-block-end: 0.82rem;
+      }
+
+      /* Education */
+      .edu-item {
+        break-inside: avoid;
+      }
+
+      .edu-item:not(:last-child) {
+        margin-block-end: 0.48rem;
+        padding-block-end: 0.4rem;
+        border-block-end: 0.5pt solid #e2e8f0;
+      }
+
+      .edu-detail {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.2rem 0.5rem;
+        margin-block-start: 0.14rem;
+        font-size: 0.75rem;
+        color: var(--color-ink-body);
+      }
+
+      .edu-gpa {
+        font-weight: 700;
+        color: var(--color-accent);
+      }
+
+      /* Certifications & Interests */
+      .compact-dl {
+        display: grid;
+        grid-template-columns: 7.5rem 1fr;
+        row-gap: 0.2rem;
+        column-gap: 0.55rem;
+        align-items: baseline;
+        font-size: 0.75rem;
+      }
+
+      .compact-dl dt {
+        font-weight: 700;
+        color: var(--color-ink);
+      }
+
+      .compact-dl dd {
+        color: var(--color-ink-body);
+        min-inline-size: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="cv-sheet">
+      <!-- HEADER -->
+      <header class="cv-header">
+        <h1 class="cv-name">NGUYEN DUY KHUONG</h1>
+        <p class="cv-title">DEVOPS &amp; FULL-STACK SOFTWARE DEVELOPER</p>
+        <ul class="contact-list">
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <a href="tel:0587792049">0587792049</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <a href="mailto:ngkhg8190@gmail.com">ngkhg8190@gmail.com</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />
+            </svg>
+            <a class="github-link" href="https://github.com/KhuongNguyen8190" target="_blank" rel="noopener noreferrer">https://github.com/KhuongNguyen8190</a>
+          </li>
+          <li class="contact-item">
+            <svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>St. 1, Hiep Binh Wd., Thu Duc City, HCMC</span>
+          </li>
+        </ul>
+      </header>
+
+      <!-- SUMMARY -->
+      <section class="cv-section" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" class="section-heading">Professional Summary</h2>
+        <p class="summary-text">
+          <strong>DevOps &amp; Full-Stack Software Developer</strong> with hands-on production experience orchestrating,
+          hardening, and automating <strong>29+ Linux servers (99.9% SLA)</strong> for high-throughput platforms, alongside
+          delivering end-to-end web systems (<strong>Java Spring Boot, Next.js, React, Laravel</strong>).
+          Proven impact across HA clustering (Keepalived VRRP &lt;2s failover, Nginx, BIND9), IaC &amp; CI/CD (Ansible, GitLab CI, Docker),
+          Observability (Prometheus, Grafana, ELK), DevSecOps hardening, and Google Gemini AI automation (cutting incident MTTR by 95%).
+        </p>
+      </section>
+
+      <!-- TECHNICAL SKILLS -->
+      <section class="cv-section" aria-labelledby="skills-heading">
+        <h2 id="skills-heading" class="section-heading">Technical Skills</h2>
+        <dl class="skills-grid">
+          <dt class="skills-label">DevOps &amp; System Admin:</dt>
+          <dd class="skills-value">
+            Linux (Ubuntu, CentOS 7), Systemd, Kernel Tuning (TCP BBR, Sysctl, somaxconn), Bash/Shell scripting,
+            Nginx HA, BIND9 DNS, Keepalived VRRP, Fail2ban, IPTables/UFW, Certbot SSL.
+          </dd>
+
+          <dt class="skills-label">CI/CD, IaC &amp; Cloud:</dt>
+          <dd class="skills-value">
+            Ansible, Ansible Vault, GitLab CI/CD, GitOps, Docker, PM2, AWS/VPC Networking, Vercel, Render.io, Git, GitHub.
+          </dd>
+
+          <dt class="skills-label">Observability &amp; DevSecOps:</dt>
+          <dd class="skills-value">
+            Prometheus, Grafana, Alertmanager, ELK Stack (Elasticsearch, Filebeat, Kibana), Exporters
+            (Node, PHP-FPM, MySQL, Nginx, BIND), Nginx WAF, AbuseIPDB, CVE Patching.
+          </dd>
+
+          <dt class="skills-label">Programming &amp; Web:</dt>
+          <dd class="skills-value">
+            Java (Spring Boot, Spring Security), JavaScript/TypeScript (Next.js, React, Angular),
+            PHP (Laravel, Sanctum), Python (Automation, AI SDKs), HTML5, CSS3, Tailwind CSS, RESTful APIs, WebSockets (STOMP/SockJS), JWT.
+          </dd>
+
+          <dt class="skills-label">Databases &amp; Caching:</dt>
+          <dd class="skills-value">
+            PostgreSQL, MySQL / MariaDB (Query Optimization, Slow Log Profiling), SQL Server, Redis, Firebase.
+          </dd>
+
+          <dt class="skills-label">AI Tools &amp; Languages:</dt>
+          <dd class="skills-value">
+            Google Gemini AI SDK, GitHub Copilot, AIOps RCA Engines, Log Analysis Automation |
+            English — Conversational (Top Notch 2 Certificate).
+          </dd>
+        </dl>
+      </section>
+
+      <!-- WORK EXPERIENCE -->
+      <section class="cv-section" aria-labelledby="experience-heading">
+        <h2 id="experience-heading" class="section-heading">Work Experience</h2>
+        <article>
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              ALI TECHNOLOGY JOINT STOCK COMPANY (ALI CORP)
+            </h3>
+            <span class="entry-period">May 2026 – Oct 2026</span>
+          </div>
+          <p class="exp-subtitle">DevOps Engineer / System Administrator</p>
+          <p class="meta-line">
+            <span class="meta-label">Core Infrastructure:</span>
+            Production cloud infrastructure of <strong>29 Linux servers</strong> (App Tier: 192.168.2.0/24, Data Tier: 192.168.1.0/24)
+            powering national ride-hailing &amp; dispatch platforms (VnTaxi, VnDriver, SuperApp, SME Dispatcher, GSM Xanh SM integration).
+          </p>
+          <ul class="bullet-list">
+            <li>
+              <strong>High Availability &amp; Networking:</strong> Deployed active-backup Nginx LB cluster with Keepalived VRRP
+              (VIP: 192.168.2.200) and automated health checks for <strong>sub-2s failover (99.9% SLA)</strong>; architected BIND9 Master
+              internal DNS (ali.internal) with <strong>100% zero-downtime cutover</strong> via systemd-resolved D-Bus signaling;
+              tuned TCP BBR, somaxconn (65535), and connection tracking.
+            </li>
+            <li>
+              <strong>IaC &amp; CI/CD Pipeline Automation:</strong> Standardized multi-tier staging environments into idempotent
+              Ansible Playbooks encrypted with Ansible Vault; built modular GitLab CI/CD pipelines with resource-group locking &amp;
+              automated rollbacks; automated SSL Wildcard (*.ali.vn) rotation via Certbot &amp; Rsync with instant Telegram alerts.
+            </li>
+            <li>
+              <strong>Observability &amp; SRE Operations:</strong> Re-engineered PHP-FPM Exporter across <strong>11 production pools</strong>,
+              eliminating <strong>16,700+ scrape errors to 0</strong> (100% metric fidelity); monitored <strong>29 VMs</strong> on Grafana
+              (Node, Nginx, MySQL, BIND exporters) &amp; ELK Stack; established data-driven RCA workflows for critical incidents.
+            </li>
+            <li>
+              <strong>DevSecOps &amp; Zero-Day Mitigation:</strong> Implemented Fail2ban Phase 3 (Kernel IPTables DROP) blocking
+              <strong>87,000+ scanner IPs</strong>; integrated AbuseIPDB real-time threat intelligence to ELK Kibana; executed
+              emergency hotfix mitigation for PHP2Shell (CVE-2026-109618/19) via Nginx WAF rules &amp; custom PHP 7.4 source compilation on legacy CentOS 7.
+            </li>
+            <li>
+              <strong>Internal Tooling &amp; AIOps Innovation:</strong> Developed Centralized NOC Telemetry Dashboard (Next.js 16,
+              React 19, Recharts) &amp; Cron reporting engine (Slack Block Kit); engineered AI DevOps Copilot powered by
+              <strong>Google Gemini AI</strong>, slashing ticket RCA investigation time from <strong>30 mins to under 10 seconds</strong>.
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- FEATURED PROJECTS (Clean Page 2 Start) -->
+      <section id="featured-projects" class="cv-section page-two-section page-break-before" aria-labelledby="projects-heading">
+        <h2 id="projects-heading" class="section-heading">Featured Projects</h2>
+
+        <!-- Project 1: KOI Coffee -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              KOI COFFEE POS &amp; MANAGEMENT SYSTEM
+              <span class="entry-role"> — Full-Stack &amp; Deployment Engineer</span>
+            </h3>
+            <span class="entry-period">May 2026 – Jun 2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Tech Stack:</span>
+            React 19, Vite, Tailwind CSS v4, Java 25, Spring Boot 4, Spring Security, PostgreSQL (Aiven), STOMP WebSockets, RESTful APIs, Docker, Vercel, Render.io.
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">Links:</span>
+            <a href="https://koicoffeepos.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Live Demo — KOI Coffee POS">Live Demo</a>
+            <span class="demo-account">(Account: admin | 12345)</span>
+            <span class="link-sep">|</span>
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/koi_coffee_frontend" target="_blank" rel="noopener noreferrer" aria-label="Frontend source code — KOI Coffee POS">Frontend</a>
+            <span class="link-sep">·</span>
+            <a href="https://github.com/KhuongNguyen8190/koi_coffee_backend" target="_blank" rel="noopener noreferrer" aria-label="Backend source code — KOI Coffee POS">Backend</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Architected and independently deployed end-to-end POS platform; integrated React 19 SPA (Vercel) with
+              Spring Boot 4 REST API (Render.io) and Aiven PostgreSQL via automated CI/CD workflows.
+            </li>
+            <li>
+              Designed relational PostgreSQL schemas supporting split-bill workflows and shift cash-register reconciliation,
+              resolving currency calculation precision vulnerabilities (migrating <code>Integer</code> to <code>Long</code> for high-value VND).
+            </li>
+            <li>
+              Engineered Spring Security RBAC &amp; STOMP/SockJS WebSocket &ldquo;Single Session&rdquo; kick-out enforcement to prevent
+              concurrent user logins and synchronize orders across terminals in real time.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 2: Realme GT8 -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              REALME GT8 E-COMMERCE LANDING PAGE
+              <span class="entry-role"> — Full-Stack &amp; Cloud Integration Developer</span>
+            </h3>
+            <span class="entry-period">Jul 2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Tech Stack:</span>
+            Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Zustand, Zod, Framer Motion, Google Gemini API.
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">Links:</span>
+            <a href="https://realme-gt8-landingpage.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Live Demo — Realme GT8 Landing Page">Live Demo</a>
+            <span class="link-sep">|</span>
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/realme_gt8_landingpage" target="_blank" rel="noopener noreferrer" aria-label="Source Code — Realme GT8 Landing Page">Source Code</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Integrated <strong>Google Gemini AI (Gemini 3.1 Flash-Lite)</strong> for a real-time virtual product consultant chatbot;
+              built Next.js API Route Handlers for Zod-validated pre-order lead webhooks.
+            </li>
+            <li>
+              Optimized Core Web Vitals (<strong>90+ PageSpeed</strong>), applied dynamic imports to reduce initial JS bundle size,
+              and managed persisted cart/wishlist state with Zustand &amp; Zod schema validation.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 3: TN Clothes -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              TN CLOTHES E-COMMERCE PLATFORM
+              <span class="entry-role"> — Full-Stack Developer</span>
+            </h3>
+            <span class="entry-period">Jan 2026 – Feb 2026</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Tech Stack:</span>
+            Next.js 16 (React 19), Tailwind CSS v4, Laravel 12 (PHP 8.2, Sanctum), MySQL, Recharts, Axios, SweetAlert2.
+          </p>
+          <div class="links-bar">
+            <span class="meta-label">Links:</span>
+            <span class="meta-label">GitHub:</span>
+            <a href="https://github.com/KhuongNguyen8190/clothe_shop_frontend" target="_blank" rel="noopener noreferrer" aria-label="Frontend source code — TN Clothes">Frontend</a>
+            <span class="link-sep">·</span>
+            <a href="https://github.com/KhuongNguyen8190/clothe_shop_backend" target="_blank" rel="noopener noreferrer" aria-label="Backend source code — TN Clothes">Backend</a>
+          </div>
+          <ul class="bullet-list">
+            <li>
+              Designed end-to-end architecture connecting Laravel 12 Sanctum RESTful API backend to Next.js App Router
+              frontend utilizing the React Service Pattern.
+            </li>
+            <li>
+              Applied 600ms debounced live search to minimize API calls; built Admin CMS featuring Recharts analytics,
+              order workflows, automated SEO slug generation, and dynamic flash-sale countdown timers.
+            </li>
+          </ul>
+        </article>
+
+        <!-- Project 4: SD-WAN -->
+        <article class="project-card">
+          <div class="entry-header">
+            <h3 class="entry-title-group">
+              DESIGN &amp; DEPLOYMENT OF SD-WAN NETWORK FOR ENTERPRISES
+              <span class="entry-role"> — Co-Researcher</span>
+            </h3>
+            <span class="entry-period">Academic Capstone</span>
+          </div>
+          <p class="meta-line">
+            <span class="meta-label">Tech Stack:</span>
+            Fortinet (FortiGate NGFW, FortiManager, FortiAnalyzer), SD-WAN, BGP, OSPF, IPsec VPN, PNETLab.
+          </p>
+          <ul class="bullet-list">
+            <li>
+              Co-designed Hub-and-Spoke enterprise SD-WAN topology; configured SLA-driven automated traffic steering &amp;
+              WAN failover based on real-time latency, jitter, and packet-loss metrics.
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- EDUCATION -->
+      <section class="cv-section page-two-section" aria-labelledby="education-heading">
+        <h2 id="education-heading" class="section-heading">Education</h2>
+        <div class="edu-item">
+          <div class="entry-header">
+            <h3 class="entry-title-group">University of Information Technology (UIT) – VNU-HCM</h3>
+            <span class="entry-period">2025 – Present</span>
+          </div>
+          <div class="edu-detail">
+            <span>Bachelor of Information Technology</span>
+            <span class="link-sep">&middot;</span>
+            <span>Expected Graduation: 2027</span>
+          </div>
+        </div>
+        <div class="edu-item">
+          <div class="entry-header">
+            <h3 class="entry-title-group">FPT Polytechnic Ho Chi Minh</h3>
+            <span class="entry-period">2021 – 2024</span>
+          </div>
+          <div class="edu-detail">
+            <span>Associate Degree in Software Application</span>
+            <span class="link-sep">&middot;</span>
+            <span class="edu-gpa">GPA: 8.0 / 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CERTIFICATIONS & INTERESTS -->
+      <section class="cv-section page-two-section" aria-labelledby="extra-heading">
+        <h2 id="extra-heading" class="section-heading">Certifications &amp; Interests</h2>
+        <dl class="compact-dl">
+          <dt>Certifications:</dt>
+          <dd>English — Top Notch 2 Certificate (Technical Documentation &amp; Conversational Proficiency)</dd>
+          <dt>Interests:</dt>
+          <dd>
+            <strong>Chess</strong> (Strategic &amp; tactical thinking) &middot;
+            <strong>Soccer</strong> (Teamwork &amp; physical endurance) &middot;
+            <strong>Strategy &amp; Competitive Gaming</strong> (Rapid analytical problem-solving)
+          </dd>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
