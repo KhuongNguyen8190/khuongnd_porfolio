@@ -313,7 +313,7 @@ export function ScrollyArtCanvas({
           + HA.VRRP.FAILOVER // &lt;2.0s
         </div>
         <div className="absolute top-[78%] left-6 hidden font-mono text-[9px] tracking-[0.2em] text-[var(--color-ink-muted)] 2xl:block">
-          + AIOPS.COPILOT // 30m → 10s
+          + AIOPS.COPILOT // 30m → &lt;1m
         </div>
       </motion.div>
 

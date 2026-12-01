@@ -36,7 +36,7 @@ Scroll progress is driven by a **zero-scrollbar fixed `100dvh` virtual inertial 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1** | `0.00–0.20` | `hero` | `Supercar_Rig` | `[0.15, 1.05, 10.1]` → `[0.45, 0.15, 6.2]` | Identity & positioning (Nguyen Duy Khuong — Full-Stack, DevOps & AI), Role Lens, KPI counters |
 | **2** | `0.20–0.40` | `architecture` | `Desk_Rig` | `[-0.25, 1.0, 2.5]` → `[-0.55, 0.18, -1.5]` | Core Tech & Architecture: 29+ Linux VMs, HA VRRP (`192.168.2.200`), AIOps, system resilience |
-| **3** | `0.40–0.60` | `process` | `Jet_Rig` | `[0.25, 0.95, -5.7]` → `[0.5, 0.18, -9.8]` | Engineering Process: IaC (Ansible), CI/CD (GitLab), Observability (Prometheus/Grafana/ELK), Gemini AIOps RCA (`30m → <10s`) |
+| **3** | `0.40–0.60` | `process` | `Jet_Rig` | `[0.25, 0.95, -5.7]` → `[0.5, 0.18, -9.8]` | Engineering Process: IaC (Ansible), CI/CD (GitLab), Observability (Prometheus/Grafana/ELK), Gemini AIOps RCA (`30m → <1m`) |
 | **4** | `0.60–0.82` | `projects` | `Cruise_Ship_Rig` | `[-0.2, 0.9, -13.2]` → `[-0.45, 0.2, -17.2]` | Featured Projects: 4 live flagship builds (Gom Hang Order POS, Koi Coffee POS, TN Clothes, Realme GT8 Pro) + 7 GitHub repos |
 | **5** | `0.82–1.00` | `contact` | `Chess_Lounge_Rig` | `[0.0, 0.85, -20.5]` → `[0.0, 0.22, -24.5]` | Contact / CTA: Collaboration CTA, contact links, Education & Interests |
 

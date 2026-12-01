@@ -342,7 +342,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       badge: 'AI-POWERED ENGINEERING',
       title: 'Gemini AI Diagnostics',
       subtitle:
-        'Automated telemetry correlation and root-cause analysis from 30 minutes to under 10 seconds.',
+        'Automated telemetry correlation and root-cause analysis from 30 minutes to under 1 minute.',
       triggerLabel: 'Run AI Triage Demo',
       runningLabel: 'Correlating Telemetry & Logs…',
       resetLabel: 'Reset Demo',
@@ -541,7 +541,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       badge: 'KỸ NGHỆ ỨNG DỤNG AI',
       title: 'Chẩn Đoán Gemini AI',
       subtitle:
-        'Đối chiếu telemetry và truy vết nguyên nhân gốc từ 30 phút xuống dưới 10 giây.',
+        'Đối chiếu telemetry và truy vết nguyên nhân gốc từ 30 phút xuống dưới 1 phút.',
       triggerLabel: 'Chạy Mô Phỏng AI RCA',
       runningLabel: 'Đang đối chiếu Telemetry & Log…',
       resetLabel: 'Chạy lại mô phỏng',

@@ -1330,7 +1330,7 @@ function ObservatoryNeuralLayers({
           className="absolute bottom-[18%] left-[36%] hidden w-44 will-change-transform lg:block"
         >
           <HoloCodeWindowSprite
-            title="RCA // 8.4s"
+            title="RCA // <1m"
             accent="#34D399"
             secondary="#A78BFA"
             darkSurface

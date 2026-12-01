@@ -338,7 +338,7 @@ function createTerminalTexture(): CanvasTexture {
     ctx.font = '28px monospace';
     ctx.fillText('• 29 Linux HA VMs · Keepalived Failover < 2s', 80, 255);
     ctx.fillText('• Nginx WAF & Fail2ban Edge Defense Active', 80, 325);
-    ctx.fillText('• Gemini AI RCA: 30m -> <10s (-95% MTTR)', 80, 395);
+    ctx.fillText('• Gemini AI RCA: 30m -> <1m (-95% MTTR)', 80, 395);
     ctx.fillStyle = '#fbbf24';
     ctx.fillText('TELEMETRY: PROMETHEUS + ELK STACK -> 200 OK', 80, 485);
     ctx.fillStyle = '#34d399';

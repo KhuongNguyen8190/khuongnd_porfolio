@@ -59,8 +59,8 @@ export const PROFILE: ProfileData = {
       vi: 'Phát triển sản phẩm trọn vẹn từ CSDL PostgreSQL/MySQL, API Spring Boot / Laravel đến giao diện React 19 / Next.js 16 với WebSocket STOMP và thanh toán SePay VietQR.',
     },
     ops: {
-      en: 'Unified observability across Prometheus, Grafana, and ELK Stack paired with Google Gemini AI & agentic engineering tooling reducing incident root-cause triage from 30 minutes to under 10 seconds.',
-      vi: 'Giám sát tập trung với Prometheus, Grafana và ELK Stack kết hợp Google Gemini AI & quy trình AI Engineering rút ngắn thời gian truy vết sự cố từ 30 phút xuống dưới 10 giây.',
+      en: 'Unified observability across Prometheus, Grafana, and ELK Stack paired with Google Gemini AI & agentic engineering tooling reducing incident root-cause triage from 30 minutes to under 1 minute.',
+      vi: 'Giám sát tập trung với Prometheus, Grafana và ELK Stack kết hợp Google Gemini AI & quy trình AI Engineering rút ngắn thời gian truy vết sự cố từ 30 phút xuống dưới 1 phút.',
     },
   },
 };
@@ -96,7 +96,7 @@ export const HERO_METRICS: HeroMetric[] = [
   },
   {
     id: 'gemini-rca',
-    value: '30m → <10s',
+    value: '30m → <1m',
     label: { en: 'AI RCA (-95%)', vi: 'AI Truy Vết (-95%)' },
     detail: { en: 'Google Gemini AI incident diagnostics', vi: 'Chẩn đoán sự cố bằng Google Gemini AI' },
     lenses: ['all', 'ops', 'fullstack'],
@@ -163,10 +163,10 @@ export const ALI_PILLARS: AliPillar[] = [
       en: 'Internal Tooling & AIOps',
       vi: 'Công Cụ Nội Bộ & AIOps',
     },
-    metric: '30m → <10s (-95% RCA)',
+    metric: '30m → <1m (-95% RCA)',
     summary: {
-      en: 'Designed and shipped an internal NOC Dashboard in Next.js 16 (App Router + real-time telemetry views) integrated with a Google Gemini AI triage assistant that correlates Prometheus alerts and ELK error traces, cutting incident root-cause analysis by 95% (from 30m manual triage to <10s).',
-      vi: 'Thiết kế và triển khai NOC Dashboard nội bộ bằng Next.js 16 (App Router + theo dõi telemetry thời gian thực) tích hợp trợ lý Google Gemini AI tự động đối chiếu cảnh báo Prometheus và log lỗi ELK, rút ngắn 95% thời gian truy vết nguyên nhân sự cố (từ 30 phút xuống <10 giây).',
+      en: 'Designed and shipped an internal NOC Dashboard in Next.js 16 (App Router + real-time telemetry views) integrated with a Google Gemini AI triage assistant that correlates Prometheus alerts and ELK error traces, cutting incident root-cause analysis by 95% (from 30m manual triage to under 1 minute).',
+      vi: 'Thiết kế và triển khai NOC Dashboard nội bộ bằng Next.js 16 (App Router + theo dõi telemetry thời gian thực) tích hợp trợ lý Google Gemini AI tự động đối chiếu cảnh báo Prometheus và log lỗi ELK, rút ngắn 95% thời gian truy vết nguyên nhân sự cố (từ 30 phút xuống dưới 1 phút).',
     },
     tags: ['Next.js 16 NOC', 'Google Gemini AI', 'Incident RCA', '-95% MTTR'],
   },
@@ -252,21 +252,21 @@ export const BATTLE_BEATS: BattleBeat[] = [
       vi: 'NOC Dashboard Next.js 16 & Trợ Lý Google Gemini AI',
     },
     summary: {
-      en: 'AI-assisted incident diagnostics cutting root-cause analysis time by 95% (30m to <10s).',
-      vi: 'Chẩn đoán sự cố ứng dụng AI giúp giảm 95% thời gian truy vết nguyên nhân (30 phút xuống <10 giây).',
+      en: 'AI-assisted incident diagnostics cutting root-cause analysis time by 95% (30m to under 1 minute).',
+      vi: 'Chẩn đoán sự cố ứng dụng AI giúp giảm 95% thời gian truy vết nguyên nhân (30 phút xuống dưới 1 phút).',
     },
     bullets: {
       en: [
         'Developed an internal Next.js 16 NOC portal unifying alert feeds, health indicators, and diagnostics.',
-        'Integrated Google Gemini AI to synthesize cross-tier error logs and recommend actionable fixes in <10s.',
+        'Integrated Google Gemini AI to synthesize cross-tier error logs and recommend actionable fixes in under 1 minute.',
       ],
       vi: [
         'Phát triển cổng NOC nội bộ bằng Next.js 16 tổng hợp cảnh báo, sức khỏe dịch vụ và chẩn đoán.',
-        'Tích hợp Google Gemini AI tổng hợp log đa tầng và đề xuất phương án xử lý trong dưới 10 giây.',
+        'Tích hợp Google Gemini AI tổng hợp log đa tầng và đề xuất phương án xử lý trong dưới 1 phút.',
       ],
     },
     metrics: [
-      { label: { en: 'RCA Speed', vi: 'Tốc Độ RCA' }, value: '30m → <10s' },
+      { label: { en: 'RCA Speed', vi: 'Tốc Độ RCA' }, value: '30m → <1m' },
       { label: { en: 'MTTR Drop', vi: 'Giảm MTTR' }, value: '-95%' },
       { label: { en: 'AI Engine', vi: 'Nền Tảng AI' }, value: 'Gemini AI' },
     ],
@@ -274,7 +274,7 @@ export const BATTLE_BEATS: BattleBeat[] = [
       { label: 'Next.js 16 NOC', sub: 'React 19 Operations UI', status: 'automated' },
       { label: 'Google Gemini AI', sub: 'Automated Log Synthesis', status: 'automated' },
       { label: 'Alert Pipeline', sub: 'Telemetry Correlation', status: 'healthy' },
-      { label: 'RCA Output', sub: '<10s Remediation Plan', status: 'healthy' },
+      { label: 'RCA Output', sub: '<1m Remediation Plan', status: 'healthy' },
     ],
     terminalSnippet: 'AIOPS RCA ENGINE · CORRELATING TELEMETRY · MTTR -95%',
   },

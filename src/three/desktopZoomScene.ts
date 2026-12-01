@@ -97,7 +97,7 @@ const TELEMETRY_LINES = [
   'WAF + FAIL2BAN  ·  KERNEL SHIELD   [ACTIVE]',
   'INTERNAL NOC    ·  NEXT.JS 16 + LIVE TELEMETRY',
   'AI RCA ENGINE   ·  GEMINI TRIAGE   [-95% MTTR]',
-  'INCIDENT TRIAGE ·  30m -> <10s     [VERIFIED]',
+  'INCIDENT TRIAGE ·  30m -> <1m      [VERIFIED]',
 ];
 const TELEMETRY_TOTAL_CHARS = TELEMETRY_LINES.reduce((sum, l) => sum + l.length, 0);
 

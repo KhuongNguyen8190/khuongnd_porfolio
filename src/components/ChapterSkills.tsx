@@ -56,9 +56,9 @@ const AI_SPOTLIGHT_COPY: Record<Language, SpotlightCopy> = {
     modeGroupAria: 'AI engineering capability modes',
     statusIdle: 'Ready to trace',
     statusTriaging: 'Correlating Prometheus, ELK & DB telemetry…',
-    statusResolved: 'Root cause isolated in 8.4s (-95%)',
+    statusResolved: 'Root cause isolated in under 1m (-95%)',
     rcaFinding:
-      'Correlated cache TTL drift against API latency spike -> verified remediation playbook in under 10s.',
+      'Correlated cache TTL drift against API latency spike -> verified remediation playbook in under 1 minute.',
     consultantBadge: 'CLAUDE · CURSOR · GEMINI · AGENTIC WORKFLOW',
     consultantHeading: 'Agentic Codebase Architecture & AI-Assisted Engineering',
     consultantFlow: [
@@ -91,9 +91,9 @@ const AI_SPOTLIGHT_COPY: Record<Language, SpotlightCopy> = {
     modeGroupAria: 'Chế độ trình diễn kỹ nghệ ứng dụng AI',
     statusIdle: 'Sẵn sàng phân tích',
     statusTriaging: 'Đang đối chiếu telemetry Prometheus, ELK & CSDL…',
-    statusResolved: 'Khoanh vùng nguyên nhân sau 8.4s (-95%)',
+    statusResolved: 'Khoanh vùng nguyên nhân dưới 1 phút (-95%)',
     rcaFinding:
-      'Đối chiếu độ lệch cache TTL với đỉnh độ trễ API -> đề xuất phương án khắc phục dưới 10 giây.',
+      'Đối chiếu độ lệch cache TTL với đỉnh độ trễ API -> đề xuất phương án khắc phục dưới 1 phút.',
     consultantBadge: 'CLAUDE · CURSOR · GEMINI · AGENTIC WORKFLOW',
     consultantHeading: 'Kiến Trúc & Lập Trình Tăng Tốc Cùng AI Agent',
     consultantFlow: [
@@ -488,15 +488,14 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
             <div>
               <div className="flex items-center justify-between font-mono text-[10px]">
                 <span className="text-[#F7F6F2]">{t.aiopsSimulator.mttrAfterLabel}</span>
-                <span className="font-bold text-[#5EEAD4] tabular-nums">&lt; 10s (-95%)</span>
+                <span className="font-bold text-[#5EEAD4] tabular-nums">&lt; 1m (-95%)</span>
               </div>
               <div className="mt-1.5 h-1 w-full overflow-hidden rounded-[2px] bg-white/12">
                 <div
                   className="h-full w-full origin-left bg-[#2DD4BF] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                   style={{
-                    transform: `scaleX(${
-                      simPhase === 'resolved' ? 0.08 : simPhase === 'triaging' ? 0.48 : 1
-                    })`,
+                    transform: `scaleX(${simPhase === 'resolved' ? 0.08 : simPhase === 'triaging' ? 0.48 : 1
+                      })`,
                   }}
                 />
               </div>
