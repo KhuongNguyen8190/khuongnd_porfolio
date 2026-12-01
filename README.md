@@ -1,17 +1,21 @@
 # Nguyen Duy Khuong — 3D Interactive Engineering Portfolio
 
-An interactive, scroll-scrubbed 3D portfolio for **Nguyen Duy Khuong (`@KhuongNguyen8190`)**, Full-Stack & DevOps Engineer. Built around a five-chapter architectural narrative combining real-time Three.js / WebGL scenes, editorial typography, full Vietnamese / English (`VI` / `EN`) internationalization, and production-grade Core Web Vitals engineering.
+An interactive, scroll-scrubbed 3D portfolio for **Nguyen Duy Khuong (`@KhuongNguyen8190`)**, Full-Stack & DevOps Engineer. Built around a six-act continuous video-like architectural timeline combining a single shared Three.js / WebGL renderer, editorial typography, live TikTok creator integration (`@khng.ndk`), full Vietnamese / English (`VI` / `EN`) internationalization, and production-grade Core Web Vitals engineering.
 
 > **Identity:** Nguyen Duy Khuong · Full-Stack & DevOps Engineer (Thu Duc City, HCMC)  
-> **GitHub:** [github.com/KhuongNguyen8190](https://github.com/KhuongNguyen8190) · **Email:** `ngkhg8190@gmail.com`
+> **GitHub:** [github.com/KhuongNguyen8190](https://github.com/KhuongNguyen8190) · **TikTok:** [@khng.ndk](https://www.tiktok.com/@khng.ndk) · **Email:** `ngkhg8190@gmail.com`
 
 ---
 
 ## Key Highlights
 
-- **Interactive 3D Engineering HQ & Multi-Chapter WebGL Narrative**
-  - Five continuous, scroll-scrubbed chapters (`#prologue`, `#battleground`, `#skills`, `#projects`, `#contact`) driven by a critically-damped `requestAnimationFrame` virtual slide engine (`src/App.tsx`) and shared sticky-stage controller (`src/three/pinnedStage.ts`).
-  - Custom Three.js scenes featuring PBR `.glb` assets (`office_hq.glb`, `noc_workstation.glb`, `laptop_pbr.glb`, `airliner.glb`, `ferrari_sf90_clean.glb`, `chess_set_opt.glb`, `lounge_interior.glb`) paired with procedural shaders, ACES Filmic tone mapping, and interactive pointer telemetry.
+- **Unbroken 6-Act Continuous 3D Film Timeline (Single Shared WebGL Context)**
+  - Six seamlessly overlapping acts (`#prologue`, `#battleground`, `#skills`, `#projects`, `#demos`, `#contact`) driven by one continuous `0% → 100%` damped scroll timeline (`src/App.tsx`) with zero discrete slide locks, zero white flashes, and a single shared `WebGLRenderer` (`src/three/pinnedStage.ts`).
+  - Full upfront 3D asset preloader (`BootPreloader.tsx` + `preloadAll3DAssets`) with real-time progress indicator before unlocking entry so every chapter appears instantaneously on scroll.
+  - Custom Three.js scenes featuring Draco-compressed `.glb` assets (`office_hq.glb`, `noc_workstation.glb`, `rocket_launch.glb`, `airliner.glb`, `ferrari_sf90_clean.glb`, `chess_set_opt.glb`, `lounge_interior.glb`, `sofa_set.glb`) paired with procedural shaders, ACES Filmic tone mapping, and pointer parallax.
+- **AI Coding & Agentic Engineering + Live TikTok `@khng.ndk` Channel Feed**
+  - Highlights practical AI-assisted engineering workflows (Claude, Cursor, Gemini Multi-Agent codebase architecture, automated E2E QA, and `-95%` MTTR incident RCA).
+  - Dedicated Act 05 (`src/components/ChapterDemos.tsx`) lazily hydrating TikTok's official Creator Embed (`@khng.ndk`) to display real latest videos directly from [tiktok.com/@khng.ndk](https://www.tiktok.com/@khng.ndk), plus optional pinned video support in `src/data/tiktokVideos.ts`.
 - **Bespoke Editorial UI & Zero-Re-Render Motion Choreography**
   - Gallery-grade architectural aesthetic with high-contrast display typography, crisp 1px hairlines, and GPU-composited (`transform` / `opacity` / `clip-path`) transitions.
   - Zero-React-re-render DOM choreography (`src/three/textChoreography.ts`) synchronized directly to scroll progress, with full `prefers-reduced-motion` support via `MotionConfig`.
