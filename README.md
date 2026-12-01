@@ -69,13 +69,14 @@ portfolio/
 │   ├── draco/gltf/                   # Self-hosted Draco WASM/JS geometry decoders
 │   └── images/                       # Profile avatar & NOC visual assets
 ├── src/
-│   ├── App.tsx                       # 5-chapter virtual slide engine & 120fps rAF scrubber
+│   ├── App.tsx                       # 6-act continuous film timeline & 120fps rAF scrubber
 │   ├── index.css                     # Editorial design tokens, typography & surface rules
 │   ├── components/                   # Chapter views, Navbar, BootPreloader, Modals, WebGL stages
 │   ├── context/PreferencesContext.tsx # Bilingual VI/EN state & theme/lens preferences
 │   ├── data/
 │   │   ├── cvData.ts                 # Profile, metrics, ALI Tech experience, skills, education
-│   │   └── githubProjects.ts         # Featured full-stack projects, repos & SD-WAN capstone
+│   │   ├── githubProjects.ts         # Featured full-stack projects, repos & SD-WAN capstone
+│   │   └── tiktokVideos.ts           # Official @khng.ndk TikTok channel & pinned video config
 │   ├── hooks/useGitHubRepos.ts       # Live GitHub API sync with fallback resilience
 │   ├── i18n/translations.ts          # Structured VI / EN copy dictionary
 │   ├── three/
