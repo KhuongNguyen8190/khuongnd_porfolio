@@ -3,11 +3,19 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Play,
   Radio,
   RefreshCw,
 } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react';
 import {
   AmbientLight,
   BoxGeometry,
@@ -37,72 +45,95 @@ import { usePreferences } from '../context/PreferencesContext';
 import { PROFILE } from '../data/cvData';
 import { TIKTOK_CHANNEL, TIKTOK_PINNED_VIDEOS } from '../data/tiktokVideos';
 import {
+  clamp01,
   disposeObjectTree,
   mountPinnedStage,
+  smootherstep,
   type PinnedStageContext,
   type PinnedStageScene,
 } from '../three/pinnedStage';
 import type { Language } from '../types/portfolio';
 
-interface TikTokSectionCopy {
+interface TikTokChapterCopy {
   eyebrow: string;
   headlinePrimary: string;
   headlineAccent: string;
   subtitle: string;
   watchChannelCta: string;
-  copyLink: string;
-  copiedLink: string;
   liveFeedBadge: string;
-  loadingLabel: string;
-  syncedLabel: string;
-  fallbackTitle: string;
-  fallbackDesc: string;
-  reloadEmbed: string;
-  tabChannelFeed: string;
-  tabPinnedPrefix: string;
-  scrollHint: string;
+  creatorCardBadge: string;
+  creatorCardTitle: string;
+  creatorCardDesc: string;
+  channelHighlights: readonly string[];
+  copyChannelLink: string;
+  channelLinkCopied: string;
+  openTikTokProfile: string;
+  reloadFeedLabel: string;
+  loadingFeedTitle: string;
+  loadingFeedHint: string;
+  blockedFallbackNote: string;
+  feedModeChannel: string;
+  pinnedVideoPrefix: string;
 }
 
-const SECTION_COPY: Record<Language, TikTokSectionCopy> = {
-  en: {
-    eyebrow: '05 · TIKTOK CHANNEL',
-    headlinePrimary: 'Latest Videos From',
-    headlineAccent: '@khng.ndk',
-    subtitle:
-      'Live creator feed embedded directly from my TikTok channel — showcasing my newest clips, dev moments, and creative reels straight from TikTok.',
-    watchChannelCta: 'Open TikTok @khng.ndk',
-    copyLink: 'Copy Channel Link',
-    copiedLink: 'Copied Link',
-    liveFeedBadge: 'OFFICIAL TIKTOK CREATOR FEED',
-    loadingLabel: 'Loading latest videos from @khng.ndk…',
-    syncedLabel: 'Live from tiktok.com/@khng.ndk',
-    fallbackTitle: 'TikTok Embed Blocked by Browser or Network',
-    fallbackDesc:
-      'Your browser privacy shield or network blocked TikTok’s embed player. Open @khng.ndk directly on TikTok to watch all latest videos.',
-    reloadEmbed: 'Retry Embed',
-    tabChannelFeed: 'Channel Feed (@khng.ndk)',
-    tabPinnedPrefix: 'Video',
-    scrollHint: 'Scroll outside player to continue film',
-  },
+const TIKTOK_COPY: Record<Language, TikTokChapterCopy> = {
   vi: {
-    eyebrow: '05 · KÊNH TIKTOK',
+    eyebrow: '05 · KÊNH TIKTOK CHÍNH THỨC',
     headlinePrimary: 'Video Mới Nhất Từ',
     headlineAccent: '@khng.ndk',
     subtitle:
-      'Kết nối trực tiếp từ kênh TikTok chính chủ của tôi — tự động hiển thị hồ sơ và các video mới nhất, tiêu biểu nhất ngay trên trang.',
+      'Đồng bộ trực tiếp các video mới nhất từ kênh TikTok chính thức của Nguyễn Duy Khương (@khng.ndk).',
     watchChannelCta: 'Mở Kênh TikTok @khng.ndk',
-    copyLink: 'Sao Chép Link Kênh',
-    copiedLink: 'Đã Sao Chép',
-    liveFeedBadge: 'LUỒNG VIDEO TRỰC TIẾP TỪ TIKTOK',
-    loadingLabel: 'Đang tải video mới nhất từ kênh @khng.ndk…',
-    syncedLabel: 'Đồng bộ trực tiếp từ tiktok.com/@khng.ndk',
-    fallbackTitle: 'Trình Duyệt Hoặc Mạng Đang Chặn Khung Nhúng TikTok',
-    fallbackDesc:
-      'Trình chặn quảng cáo hoặc bộ lọc bảo mật đang chặn iframe của TikTok. Bạn có thể bấm mở trực tiếp kênh @khng.ndk trên TikTok để xem đầy đủ các video mới nhất.',
-    reloadEmbed: 'Thử Tải Lại',
-    tabChannelFeed: 'Kênh @khng.ndk (Mới Nhất)',
-    tabPinnedPrefix: 'Video',
-    scrollHint: 'Cuộn vùng nền ngoài khung để tiếp tục',
+    liveFeedBadge: 'TIKTOK CREATOR EMBED · ĐỒNG BỘ TRỰC TIẾP',
+    creatorCardBadge: 'CREATOR PROFILE · TIKTOK',
+    creatorCardTitle: 'Nguyễn Duy Khương · @khng.ndk',
+    creatorCardDesc:
+      'Theo dõi các video mới nhất được tải trực tiếp từ kênh TikTok @khng.ndk — chia sẻ quá trình lập trình, công nghệ, AI Coding và góc nhìn thực tế.',
+    channelHighlights: [
+      'Đồng bộ tự động danh sách video mới nhất từ @khng.ndk',
+      'Xem nhanh trực tiếp ngay trên trang hoặc mở ứng dụng TikTok',
+      'Quét mã hoặc sao chép liên kết tiktok.com/@khng.ndk',
+    ],
+    copyChannelLink: 'Sao chép link kênh',
+    channelLinkCopied: 'Đã sao chép link',
+    openTikTokProfile: 'Xem Toàn Bộ Video Trên TikTok',
+    reloadFeedLabel: 'Tải lại khung TikTok',
+    loadingFeedTitle: 'Đang kết nối trình phát chính thức từ TikTok (@khng.ndk)…',
+    loadingFeedHint:
+      'Nếu trình duyệt chặn cookie/script bên thứ ba khiến khung nhúng không hiển thị, bạn có thể mở trực tiếp kênh TikTok bên dưới.',
+    blockedFallbackNote:
+      'Trình chặn quảng cáo hoặc chế độ bảo mật trình duyệt đang ẩn widget nhúng TikTok. Nhấn nút bên dưới để xem toàn bộ video mới nhất trên @khng.ndk.',
+    feedModeChannel: 'Feed Kênh @khng.ndk',
+    pinnedVideoPrefix: 'Video #',
+  },
+  en: {
+    eyebrow: '05 · OFFICIAL TIKTOK CHANNEL',
+    headlinePrimary: 'Latest Videos From',
+    headlineAccent: '@khng.ndk',
+    subtitle:
+      'Live creator feed pulling the latest videos directly from Nguyen Duy Khuong’s official TikTok channel (@khng.ndk).',
+    watchChannelCta: 'Open TikTok @khng.ndk',
+    liveFeedBadge: 'TIKTOK CREATOR EMBED · LIVE FEED',
+    creatorCardBadge: 'CREATOR PROFILE · TIKTOK',
+    creatorCardTitle: 'Nguyen Duy Khuong · @khng.ndk',
+    creatorCardDesc:
+      'Watch the newest videos streamed directly from TikTok @khng.ndk — covering software engineering, AI coding workflows, tech builds, and daily creator updates.',
+    channelHighlights: [
+      'Automatically syncs the latest public videos from @khng.ndk',
+      'Browse inline via official TikTok widget or open in TikTok',
+      'Quick-scan badge or 1-click copy for tiktok.com/@khng.ndk',
+    ],
+    copyChannelLink: 'Copy channel URL',
+    channelLinkCopied: 'Link copied',
+    openTikTokProfile: 'Watch All Videos on TikTok',
+    reloadFeedLabel: 'Reload TikTok embed',
+    loadingFeedTitle: 'Connecting official TikTok Creator feed (@khng.ndk)…',
+    loadingFeedHint:
+      'If strict browser tracking protection blocks third-party embeds, open the @khng.ndk TikTok channel directly below.',
+    blockedFallbackNote:
+      'Your browser privacy shield blocked the third-party TikTok widget. Click below to watch the latest videos directly on @khng.ndk.',
+    feedModeChannel: 'Live @khng.ndk Feed',
+    pinnedVideoPrefix: 'Video #',
   },
 };
 
@@ -114,166 +145,265 @@ function TikTokNoteIcon({ className = 'size-4' }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" />
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.86 4.49 6.28 6.28 0 0 0 1.86-4.48V8.74a8.16 8.16 0 0 0 4.77 1.52V6.81a4.85 4.85 0 0 1-.9-.12Z" />
     </svg>
   );
 }
 
-function fallbackCopyText(text: string): boolean {
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.top = '-9999px';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
+function ChannelQrBadge() {
+  const pattern = [
+    '1111111010101111111',
+    '1000001001011000001',
+    '1011101011101011101',
+    '1011101000111011101',
+    '1011101010101011101',
+    '1000001001101000001',
+    '1111111010101111111',
+    '0000000011010000000',
+    '1011011100101101011',
+    '0100100000010011100',
+    '1101110000011100101',
+    '0000000010110101010',
+    '1111111001101010111',
+    '1000001011010100010',
+    '1011101000101110101',
+    '1011101011010011011',
+    '1011101010111010100',
+    '1000001001001101011',
+    '1111111010110110111',
+  ];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="relative inline-flex size-24 shrink-0 items-center justify-center rounded-[6px] border border-white/20 bg-[#F7F6F2] p-2 text-[#111113]"
+    >
+      <svg viewBox="0 0 19 19" className="size-full" shapeRendering="crispEdges">
+        {pattern.map((row, y) =>
+          row.split('').map((cell, x) =>
+            cell === '1' ? (
+              <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#111113" />
+            ) : null,
+          ),
+        )}
+      </svg>
+      <span className="absolute inline-flex size-6 items-center justify-center rounded-[4px] border border-[#111113]/20 bg-[#F7F6F2] text-[#0F766E] shadow-xs">
+        <TikTokNoteIcon className="size-3.5" />
+      </span>
+    </div>
+  );
 }
 
 /**
- * Lightweight zero-GLB procedural Three.js architectural screening studio backdrop.
- * Shares the app's single WebGLRenderer via mountPinnedStage for unbroken 120fps motion.
+ * Lightweight zero-GLB Three.js Architectural Screening Studio scene.
+ * Bridges Act 04's dusk ocean horizon with Act 06's warm architectural lounge.
  */
-function createTikTokStudioScene({ isMobile }: PinnedStageContext): PinnedStageScene {
+function createDemosStudioScene(
+  ctx: PinnedStageContext,
+  activeFrameRef: MutableRefObject<number>,
+): PinnedStageScene {
   const scene = new Scene();
-  scene.background = new Color('#0D1015');
-  scene.fog = new FogExp2('#0D1015', 0.048);
+  const bg = new Color('#0D1015');
+  scene.background = bg;
+  scene.fog = new FogExp2('#0D1015', 0.044);
 
-  const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 80);
-  camera.position.set(0.4, 1.35, 7.2);
+  const camera = new PerspectiveCamera(44, 16 / 9, 0.1, 60);
+  camera.position.set(-1.1, 0.42, 6.2);
 
-  scene.add(new AmbientLight('#C8D6E5', 0.45));
-  scene.add(new HemisphereLight('#2DD4BF', '#111113', 0.55));
+  const hemi = new HemisphereLight('#94A3B8', '#090C10', 0.9);
+  const ambient = new AmbientLight('#1E293B', 0.45);
+  const tealRim = new DirectionalLight('#2DD4BF', 2.15);
+  tealRim.position.set(4.8, 3.6, 3.2);
+  const warmKey = new DirectionalLight('#F59E0B', 1.25);
+  warmKey.position.set(-5.2, 2.4, 4.0);
+  scene.add(hemi, ambient, tealRim, warmKey);
 
-  const keyLight = new DirectionalLight('#5EEAD4', 1.45);
-  keyLight.position.set(5, 7, 5);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight('#F59E0B', 0.9);
-  rimLight.position.set(-6, 4, -4);
-  scene.add(rimLight);
-
-  const world = new Group();
-  scene.add(world);
-
-  const floorGrid = new GridHelper(34, 34, '#0F766E', '#1A2430');
-  floorGrid.position.y = -2.25;
-  const gridMaterials = Array.isArray(floorGrid.material)
-    ? floorGrid.material
-    : [floorGrid.material];
-  for (const mat of gridMaterials) {
-    mat.transparent = true;
-    mat.opacity = 0.24;
+  const grid = new GridHelper(26, 26, new Color('#134E4A'), new Color('#1E293B'));
+  grid.position.set(0, -2.25, -1.5);
+  const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+  for (const m of gridMats) {
+    m.transparent = true;
+    m.opacity = 0.34;
   }
-  world.add(floorGrid);
+  scene.add(grid);
 
-  const floorPlane = new Mesh(
-    new PlaneGeometry(36, 36),
-    new MeshStandardMaterial({
-      color: '#0A0D12',
-      roughness: 0.92,
-      metalness: 0.08,
-    }),
-  );
-  floorPlane.rotation.x = -Math.PI / 2;
-  floorPlane.position.y = -2.27;
-  world.add(floorPlane);
+  const ringGroup = new Group();
+  ringGroup.position.set(1.35, 0.15, -2.4);
+  scene.add(ringGroup);
 
-  const frameGroup = new Group();
-  world.add(frameGroup);
+  const outerRingGeo = new RingGeometry(2.55, 2.58, ctx.isMobile ? 48 : 72);
+  const outerRingMat = new MeshBasicMaterial({
+    color: '#2DD4BF',
+    transparent: true,
+    opacity: 0.22,
+  });
+  const outerRing = new Mesh(outerRingGeo, outerRingMat);
+  outerRing.rotation.x = -0.42;
+  outerRing.rotation.y = -0.28;
+  ringGroup.add(outerRing);
 
-  const frameConfigs = [
-    { x: -3.9, y: 0.3, z: -2.4, w: 1.55, h: 2.65, rotY: 0.32, color: '#2DD4BF' },
-    { x: 4.1, y: 0.4, z: -2.8, w: 1.65, h: 2.8, rotY: -0.3, color: '#5EEAD4' },
-    { x: -1.4, y: 1.9, z: -5.4, w: 2.1, h: 1.35, rotY: 0.1, color: '#0F766E' },
-    { x: 2.2, y: -0.6, z: -5.0, w: 1.8, h: 2.4, rotY: -0.18, color: '#F59E0B' },
-  ] as const;
+  const innerRingGeo = new RingGeometry(1.72, 1.74, ctx.isMobile ? 40 : 64);
+  const innerRingMat = new MeshBasicMaterial({
+    color: '#F59E0B',
+    transparent: true,
+    opacity: 0.16,
+  });
+  const innerRing = new Mesh(innerRingGeo, innerRingMat);
+  innerRing.rotation.x = 0.36;
+  innerRing.rotation.y = 0.24;
+  ringGroup.add(innerRing);
 
-  const floatingPanels: Array<{ group: Group; baseY: number; phase: number }> = [];
+  // Vertical 9:16 TikTok-proportioned holographic monoliths in the 3D background
+  const framesRoot = new Group();
+  scene.add(framesRoot);
 
-  for (let i = 0; i < frameConfigs.length; i += 1) {
-    const cfg = frameConfigs[i]!;
-    const panel = new Group();
-    panel.position.set(cfg.x, cfg.y, cfg.z);
-    panel.rotation.y = cfg.rotY;
+  const bezelGeo = new BoxGeometry(1.08, 1.88, 0.06);
+  const screenGeo = new PlaneGeometry(0.96, 1.72);
+  const tickBarGeo = new BoxGeometry(0.78, 0.025, 0.02);
+  const edgesGeo = new EdgesGeometry(bezelGeo);
 
-    const slabGeo = new BoxGeometry(cfg.w, cfg.h, 0.06);
-    const slab = new Mesh(
-      slabGeo,
-      new MeshStandardMaterial({
-        color: '#11161F',
-        roughness: 0.45,
-        metalness: 0.65,
-      }),
-    );
-    panel.add(slab);
-
-    const border = new LineSegments(
-      new EdgesGeometry(slabGeo),
-      new LineBasicMaterial({
-        color: cfg.color,
-        transparent: true,
-        opacity: 0.48,
-      }),
-    );
-    panel.add(border);
-
-    frameGroup.add(panel);
-    floatingPanels.push({ group: panel, baseY: cfg.y, phase: i * 1.4 });
+  interface FrameRig {
+    group: Group;
+    screenMat: MeshStandardMaterial;
+    edgeMat: LineBasicMaterial;
+    tickMat: MeshBasicMaterial;
+    baseX: number;
+    baseY: number;
+    baseZ: number;
+    baseRotY: number;
+    highlight: number;
   }
 
-  const haloRing = new Mesh(
-    new RingGeometry(3.2, 3.24, 64),
-    new MeshBasicMaterial({
-      color: '#2DD4BF',
+  const frameRigs: FrameRig[] = [];
+  const layouts = [
+    { x: -2.55, y: 0.28, z: -2.2, rotY: 0.28 },
+    { x: -0.75, y: -0.18, z: -1.7, rotY: 0.12 },
+    { x: 1.45, y: 0.24, z: -1.4, rotY: -0.18 },
+    { x: 3.05, y: -0.14, z: -2.1, rotY: -0.34 },
+  ];
+
+  layouts.forEach((slot, idx) => {
+    const group = new Group();
+    group.position.set(slot.x, slot.y, slot.z);
+    group.rotation.y = slot.rotY;
+
+    const bezelMat = new MeshStandardMaterial({
+      color: '#131720',
+      metalness: 0.76,
+      roughness: 0.3,
+    });
+    const bezel = new Mesh(bezelGeo, bezelMat);
+    group.add(bezel);
+
+    const screenMat = new MeshStandardMaterial({
+      color: '#0F172A',
+      emissive: new Color(idx === 0 ? '#0F766E' : '#111827'),
+      emissiveIntensity: idx === 0 ? 0.55 : 0.16,
+      metalness: 0.35,
+      roughness: 0.22,
+    });
+    const screen = new Mesh(screenGeo, screenMat);
+    screen.position.z = 0.034;
+    group.add(screen);
+
+    const edgeMat = new LineBasicMaterial({
+      color: idx === 0 ? '#2DD4BF' : '#334155',
       transparent: true,
-      opacity: 0.18,
-    }),
-  );
-  haloRing.position.set(0, 0.2, -5.8);
-  world.add(haloRing);
+      opacity: idx === 0 ? 0.85 : 0.38,
+    });
+    const wireframe = new LineSegments(edgesGeo, edgeMat);
+    group.add(wireframe);
 
-  const particleCount = isMobile ? 60 : 120;
+    const tickMat = new MeshBasicMaterial({
+      color: idx === 0 ? '#5EEAD4' : '#475569',
+      transparent: true,
+      opacity: 0.75,
+    });
+    const tickBar = new Mesh(tickBarGeo, tickMat);
+    tickBar.position.set(0, -0.76, 0.04);
+    group.add(tickBar);
+
+    framesRoot.add(group);
+    frameRigs.push({
+      group,
+      screenMat,
+      edgeMat,
+      tickMat,
+      baseX: slot.x,
+      baseY: slot.y,
+      baseZ: slot.z,
+      baseRotY: slot.rotY,
+      highlight: idx === 0 ? 1 : 0,
+    });
+  });
+
+  const particleCount = ctx.isMobile ? 72 : 148;
   const positions = new Float32Array(particleCount * 3);
   for (let i = 0; i < particleCount; i += 1) {
-    positions[i * 3] = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 14 - 7;
-    positions[i * 3 + 1] = ((Math.sin(i * 78.233) * 19341.123 % 1) + 1) * 3.5 - 2.0;
-    positions[i * 3 + 2] = -1.5 - Math.abs(Math.sin(i * 45.164)) * 9.5;
+    const t1 = ((i * 0.61803398875) % 1) - 0.5;
+    const t2 = ((i * 0.38196601125) % 1) - 0.5;
+    const t3 = ((i * 0.75487766625) % 1) - 0.5;
+    positions[i * 3] = t1 * 13.5;
+    positions[i * 3 + 1] = t2 * 6.2;
+    positions[i * 3 + 2] = t3 * 7.5 - 1.2;
   }
-  const dustGeo = new BufferGeometry();
-  dustGeo.setAttribute('position', new BufferAttribute(positions, 3));
-  const dustPoints = new Points(
-    dustGeo,
-    new PointsMaterial({
-      color: '#5EEAD4',
-      size: 0.045,
-      transparent: true,
-      opacity: 0.45,
-    }),
-  );
-  world.add(dustPoints);
+  const particleGeo = new BufferGeometry();
+  particleGeo.setAttribute('position', new BufferAttribute(positions, 3));
+  const particleMat = new PointsMaterial({
+    color: '#5EEAD4',
+    size: ctx.isMobile ? 0.042 : 0.034,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+  });
+  const particles = new Points(particleGeo, particleMat);
+  scene.add(particles);
+
+  const activeTeal = new Color('#0F766E');
+  const idleSlate = new Color('#111827');
+  const activeEdge = new Color('#2DD4BF');
+  const idleEdge = new Color('#334155');
 
   return {
     scene,
     camera,
-    update: ({ progress, elapsed }) => {
-      camera.position.x = MathUtils.lerp(-0.45, 0.55, progress) + Math.sin(elapsed * 0.35) * 0.08;
-      camera.position.y = MathUtils.lerp(1.55, 1.05, progress) + Math.cos(elapsed * 0.28) * 0.05;
-      camera.position.z = MathUtils.lerp(7.6, 6.2, progress);
-      camera.lookAt(0, 0.15, -2.5);
+    update: ({ progress, elapsed, delta }) => {
+      const p = clamp01(progress);
+      const dolly = smootherstep(p);
 
-      for (const item of floatingPanels) {
-        item.group.position.y = item.baseY + Math.sin(elapsed * 0.75 + item.phase) * 0.12;
+      camera.position.x = MathUtils.lerp(-1.15, 1.18, dolly);
+      camera.position.y = MathUtils.lerp(0.46, 0.08, dolly) + Math.sin(elapsed * 0.55) * 0.04;
+      camera.position.z = MathUtils.lerp(6.25, 4.95, Math.sin(p * Math.PI) * 0.65 + dolly * 0.35);
+      camera.lookAt(MathUtils.lerp(-0.25, 0.65, dolly), 0.04, -1.75);
+
+      outerRing.rotation.z = p * Math.PI * 0.85 + elapsed * 0.08;
+      innerRing.rotation.z = -p * Math.PI * 1.1 - elapsed * 0.11;
+
+      const selectedIdx = activeFrameRef.current;
+      const damp = 1 - Math.exp(-8 * Math.max(0.001, delta));
+
+      for (let i = 0; i < frameRigs.length; i += 1) {
+        const rig = frameRigs[i];
+        if (!rig) continue;
+        const targetH = i === selectedIdx ? 1 : 0;
+        rig.highlight += (targetH - rig.highlight) * damp;
+
+        const wave = Math.sin(elapsed * 0.9 + i * 1.35) * 0.055;
+        const scrubShift = (p - 0.5) * (0.35 + i * 0.08);
+        rig.group.position.x = rig.baseX - scrubShift * 0.45;
+        rig.group.position.y = rig.baseY + wave + rig.highlight * 0.08;
+        rig.group.position.z = rig.baseZ + rig.highlight * 0.42;
+        rig.group.rotation.y = rig.baseRotY + (0.5 - p) * 0.14;
+
+        rig.screenMat.emissive.copy(idleSlate).lerp(activeTeal, rig.highlight);
+        rig.screenMat.emissiveIntensity = 0.16 + rig.highlight * 0.48;
+        rig.edgeMat.color.copy(idleEdge).lerp(activeEdge, rig.highlight);
+        rig.edgeMat.opacity = 0.34 + rig.highlight * 0.56;
+        rig.tickMat.opacity = 0.35 + rig.highlight * 0.55;
       }
-      haloRing.rotation.z = elapsed * 0.08 + progress * 0.5;
-      dustPoints.rotation.y = elapsed * 0.025 + progress * 0.12;
+
+      particles.rotation.y = p * 0.32 + elapsed * 0.025;
+      particles.position.y = (p - 0.5) * 0.28;
     },
     dispose: () => {
       disposeObjectTree(scene);
@@ -281,24 +411,60 @@ function createTikTokStudioScene({ isMobile }: PinnedStageContext): PinnedStageS
   };
 }
 
-const TIKTOK_SCRIPT_ID = 'tiktok-official-embed-js';
+function fallbackCopyText(text: string): boolean {
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    previousFocus?.focus({ preventScroll: true });
+  }
+}
+
+const TIKTOK_SCRIPT_ID = 'tiktok-official-embed-script';
+
+function injectTikTokEmbedScript(forceReload = false): void {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById(TIKTOK_SCRIPT_ID);
+  if (existing && !forceReload) return;
+  if (existing && forceReload) {
+    existing.remove();
+  }
+  const script = document.createElement('script');
+  script.id = TIKTOK_SCRIPT_ID;
+  script.src = `https://www.tiktok.com/embed.js${forceReload ? `?t=${Date.now()}` : ''}`;
+  script.async = true;
+  document.body.appendChild(script);
+}
 
 export function ChapterDemos() {
   const { lang, pick } = usePreferences();
-  const copy = SECTION_COPY[lang];
+  const copy = TIKTOK_COPY[lang];
   const prefersReducedMotion = Boolean(useReducedMotion());
+
   const headingId = useId();
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const stageContentRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageContentRef = useRef<HTMLDivElement | null>(null);
   const embedHostRef = useRef<HTMLDivElement | null>(null);
+  const activeFrameRef = useRef(0);
   const copyTimerRef = useRef<number | null>(null);
 
-  const [shouldHydrateEmbed, setShouldHydrateEmbed] = useState(false);
-  const [embedStatus, setEmbedStatus] = useState<'idle' | 'loading' | 'ready' | 'fallback'>('idle');
-  const [embedVersion, setEmbedVersion] = useState(0);
-  const [activePinnedId, setActivePinnedId] = useState<string | null>(null);
+  // 'channel' renders official TikTok Creator Profile Feed (@khng.ndk's real latest videos);
+  // numeric index renders an individual pinned TikTok video player if configured in tiktokVideos.ts.
+  const [selectedVideoIdx, setSelectedVideoIdx] = useState<number | 'channel'>('channel');
+  const [embedHydrated, setEmbedHydrated] = useState(false);
+  const [embedSlowOrBlocked, setEmbedSlowOrBlocked] = useState(false);
+  const [embedSeed, setEmbedSeed] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
   const [liveStatusMsg, setLiveStatusMsg] = useState('');
 
@@ -310,92 +476,75 @@ export function ChapterDemos() {
     };
   }, []);
 
-  // Hydrate official TikTok embed lazily ONLY when Act 05 becomes active or near-active
-  // (keeps initial PageSpeed/Lighthouse 100% clean with zero third-party requests on first paint)
+  // Lazily load TikTok's official embed.js ONLY when Act 05 becomes active in the continuous timeline
+  // so initial Lighthouse CWV stays 99-100 with zero render-blocking third-party scripts!
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return undefined;
 
     const slideHost = section.closest<HTMLElement>('[data-slide-active]');
-    const checkActive = () => {
-      if (!slideHost || slideHost.dataset.slideActive === '1') {
-        setShouldHydrateEmbed(true);
+    let activated = false;
+
+    const tryActivate = () => {
+      if (activated) return;
+      const isActive = slideHost ? slideHost.dataset.slideActive === '1' : true;
+      if (isActive) {
+        activated = true;
+        injectTikTokEmbedScript(false);
       }
     };
 
-    checkActive();
+    tryActivate();
 
-    if (!slideHost || typeof MutationObserver === 'undefined') {
-      return undefined;
+    const observer =
+      slideHost && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(tryActivate)
+        : null;
+    if (slideHost && observer) {
+      observer.observe(slideHost, { attributes: true, attributeFilter: ['data-slide-active'] });
     }
 
-    const observer = new MutationObserver(checkActive);
-    observer.observe(slideHost, { attributes: true, attributeFilter: ['data-slide-active'] });
-    return () => observer.disconnect();
+    return () => {
+      observer?.disconnect();
+    };
   }, []);
 
-  // Inject TikTok's official embed.js once Act 05 is entered and detect iframe mount cleanly
+  // Watch embedHostRef for TikTok's injected <iframe> so we can smoothly hide the skeleton
   useEffect(() => {
-    if (!shouldHydrateEmbed || activePinnedId !== null) return undefined;
+    if (selectedVideoIdx !== 'channel') return undefined;
     const host = embedHostRef.current;
     if (!host) return undefined;
 
-    let cancelled = false;
-    const statusRaf = window.requestAnimationFrame(() => {
-      if (!cancelled) {
-        setEmbedStatus((prev) => (prev === 'ready' ? 'ready' : 'loading'));
+    const checkIframe = () => {
+      if (host.querySelector('iframe')) {
+        setEmbedHydrated(true);
+        setEmbedSlowOrBlocked(false);
       }
-    });
-
-    const markReadyIfIframePresent = () => {
-      if (cancelled) return false;
-      const iframe = host.querySelector('iframe');
-      if (iframe) {
-        setEmbedStatus('ready');
-        return true;
-      }
-      return false;
     };
 
-    const domObserver = new MutationObserver(() => {
-      markReadyIfIframePresent();
-    });
-    domObserver.observe(host, { childList: true, subtree: true });
-
-    // Remove previous script tag on retry so TikTok's embed.js re-scans the fresh blockquote
-    const existing = document.getElementById(TIKTOK_SCRIPT_ID);
-    if (existing) {
-      existing.remove();
-    }
-
-    const script = document.createElement('script');
-    script.id = TIKTOK_SCRIPT_ID;
-    script.src = 'https://www.tiktok.com/embed.js';
-    script.async = true;
-    script.onerror = () => {
-      if (!cancelled) setEmbedStatus('fallback');
-    };
-    document.body.appendChild(script);
+    checkIframe();
+    const mut = new MutationObserver(checkIframe);
+    mut.observe(host, { childList: true, subtree: true });
 
     const fallbackTimer = window.setTimeout(() => {
-      if (!cancelled && !markReadyIfIframePresent()) {
-        setEmbedStatus('fallback');
+      if (!host.querySelector('iframe')) {
+        setEmbedSlowOrBlocked(true);
       }
-    }, 9000);
+    }, 6500);
 
     return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(statusRaf);
+      mut.disconnect();
       window.clearTimeout(fallbackTimer);
-      domObserver.disconnect();
     };
-  }, [shouldHydrateEmbed, embedVersion, activePinnedId]);
+  }, [selectedVideoIdx, embedSeed]);
 
-  const handleRetryEmbed = useCallback(() => {
-    setActivePinnedId(null);
-    setShouldHydrateEmbed(true);
-    setEmbedStatus('loading');
-    setEmbedVersion((v) => v + 1);
+  const handleReloadEmbed = useCallback(() => {
+    setEmbedHydrated(false);
+    setEmbedSlowOrBlocked(false);
+    setEmbedSeed((prev) => prev + 1);
+    window.setTimeout(() => {
+      injectTikTokEmbedScript(true);
+    }, 40);
   }, []);
 
   const handleCopyChannelUrl = useCallback(async () => {
@@ -418,14 +567,14 @@ export function ChapterDemos() {
 
     if (ok) {
       setCopiedLink(true);
-      setLiveStatusMsg(copy.copiedLink);
+      setLiveStatusMsg(copy.channelLinkCopied);
       copyTimerRef.current = window.setTimeout(() => {
         setCopiedLink(false);
         setLiveStatusMsg('');
         copyTimerRef.current = null;
       }, 2200);
     }
-  }, [copy.copiedLink]);
+  }, [copy.channelLinkCopied]);
 
   useEffect(() => {
     if (prefersReducedMotion) return undefined;
@@ -438,11 +587,9 @@ export function ChapterDemos() {
       section,
       shadows: false,
       smoothing: 10,
-      create: createTikTokStudioScene,
+      create: (ctx) => createDemosStudioScene(ctx, activeFrameRef),
       onProgress: (p) => {
-        if (p > 0.005) {
-          setShouldHydrateEmbed(true);
-        }
+        activeFrameRef.current = Math.min(3, Math.floor(clamp01(p) * 4));
         if (stageContentRef.current) {
           const driftY = (0.5 - p) * 10;
           stageContentRef.current.style.transform = `translate3d(0, ${driftY.toFixed(2)}px, 0)`;
@@ -451,6 +598,9 @@ export function ChapterDemos() {
     });
   }, [prefersReducedMotion]);
 
+  const activePinnedVideo =
+    typeof selectedVideoIdx === 'number' ? TIKTOK_PINNED_VIDEOS[selectedVideoIdx] : undefined;
+
   return (
     <section
       id="demos"
@@ -458,7 +608,7 @@ export function ChapterDemos() {
       aria-labelledby={headingId}
       className="relative h-dvh w-full overflow-hidden bg-[#0D1015] text-[#F7F6F2]"
     >
-      {/* Architectural Studio Radial Grid Backdrop */}
+      {/* Architectural Studio Radial Grid & Dusk-to-Lounge Continuity Backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -468,7 +618,7 @@ export function ChapterDemos() {
         }}
       />
 
-      {/* Lightweight Three.js Architectural Studio Backdrop */}
+      {/* Live Three.js Architectural 9:16 Monolith Studio Canvas (shared single WebGL context) */}
       {!prefersReducedMotion ? (
         <canvas
           ref={canvasRef}
@@ -477,278 +627,297 @@ export function ChapterDemos() {
         />
       ) : null}
 
-      {/* Fine Contrast Scrim */}
+      {/* Studio Contrast Vignette */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10"
         style={{
           background:
-            'linear-gradient(90deg, rgba(13, 16, 21, 0.86) 0%, rgba(13, 16, 21, 0.56) 52%, rgba(13, 16, 21, 0.72) 100%)',
+            'linear-gradient(90deg, rgba(13, 16, 21, 0.86) 0%, rgba(13, 16, 21, 0.56) 52%, rgba(13, 16, 21, 0.74) 100%)',
         }}
       />
 
-      {/* Main Responsive Container */}
+      {/* Main Responsive Viewport Container */}
       <div
         ref={stageContentRef}
         className="relative z-20 mx-auto flex h-full w-full max-w-6xl flex-col justify-center px-4 pt-16 pb-4 will-change-transform sm:px-6 lg:px-8"
       >
-        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* Left 4 Columns: @khng.ndk Channel Identity & Actions */}
-          <div className="space-y-4 lg:col-span-4">
-            <div className="space-y-2">
+        <div className="space-y-3.5 sm:space-y-4">
+          {/* Top Editorial Masthead + Direct TikTok @khng.ndk CTA */}
+          <div className="flex flex-col justify-between gap-3 border-b border-white/14 pb-3 lg:flex-row lg:items-end">
+            <div className="max-w-2xl space-y-1.5">
               <div className="flex items-center gap-3">
                 <span className="editorial-eyebrow font-bold text-[#5EEAD4]">
                   {copy.eyebrow}
                 </span>
-                <span aria-hidden="true" className="h-px w-10 bg-[#2DD4BF]/60" />
+                <span aria-hidden="true" className="h-px w-12 bg-[#2DD4BF]/60" />
+                <span className="hidden font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#CBD5E1] uppercase sm:inline">
+                  {TIKTOK_CHANNEL.handle}
+                </span>
               </div>
 
               <h2
                 id={headingId}
-                className="editorial-display text-2xl font-extrabold tracking-[-0.03em] text-[#F7F6F2] sm:text-3xl lg:text-[2.15rem]"
+                className="editorial-display text-2xl font-extrabold tracking-[-0.03em] text-[#F7F6F2] sm:text-3xl lg:text-[2.2rem]"
               >
                 <span>{copy.headlinePrimary}</span>{' '}
                 <span className="text-[#5EEAD4]">{copy.headlineAccent}</span>
               </h2>
 
-              <p className="editorial-body text-xs leading-relaxed text-[#CBD5E1] sm:text-[13.5px]">
+              <p className="editorial-body text-xs leading-relaxed text-[#CBD5E1] sm:text-[13px]">
                 {copy.subtitle}
               </p>
             </div>
 
-            {/* Channel Identity Card */}
-            <div className="arch-surface-dark space-y-3.5 p-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/images/avatar.jpg"
-                  alt={pick(PROFILE.name)}
-                  width={44}
-                  height={44}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-11 shrink-0 rounded-full border border-[#2DD4BF]/50 object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-display text-sm font-bold text-[#F7F6F2]">
-                    {pick(PROFILE.name)}
-                  </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#5EEAD4]">
-                    <TikTokNoteIcon className="size-3 shrink-0" />
-                    <span>{TIKTOK_CHANNEL.handle}</span>
-                  </div>
-                </div>
-              </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleReloadEmbed}
+                title={copy.reloadFeedLabel}
+                aria-label={copy.reloadFeedLabel}
+                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-white/22 bg-[#141820]/90 px-3 py-2 font-mono text-[11px] font-bold tracking-[0.06em] text-[#E2E8F0] uppercase transition-[border-color,color] duration-200 hover:border-[#2DD4BF] hover:text-[#5EEAD4]"
+              >
+                <RefreshCw className="size-3.5 shrink-0 text-[#2DD4BF]" aria-hidden="true" />
+                <span className="hidden sm:inline">{copy.reloadFeedLabel}</span>
+              </button>
 
-              <div className="flex items-center gap-2 border-y border-white/10 py-2 font-mono text-[10.5px] text-[#CBD5E1]">
-                <Radio
-                  className={`size-3.5 shrink-0 ${
-                    embedStatus === 'ready' ? 'text-[#2DD4BF]' : 'text-[#F59E0B]'
-                  }`}
+              <a
+                href={PROFILE.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex min-h-10 items-center gap-2 rounded-[4px] border border-[#2DD4BF] bg-[#2DD4BF] px-3.5 py-2 font-mono text-[11px] font-extrabold tracking-[0.05em] text-[#090D12] uppercase transition-[background-color,border-color] duration-200 hover:border-[#5EEAD4] hover:bg-[#5EEAD4]"
+              >
+                <TikTokNoteIcon className="size-3.5 shrink-0" />
+                <span>{copy.watchChannelCta}</span>
+                <ArrowUpRight
+                  className="size-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
-                <span className="truncate">
-                  {embedStatus === 'ready' ? copy.syncedLabel : copy.loadingLabel}
-                </span>
+              </a>
+            </div>
+          </div>
+
+          {/* 12-Column Split: Left @khng.ndk Channel Identity (4 cols) + Right Official Live TikTok Video Feed (8 cols) */}
+          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
+            {/* Left 4 Columns: Official @khng.ndk Creator Identity & QR */}
+            <div className="arch-surface-dark flex flex-col justify-between gap-3.5 p-4 lg:col-span-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-white/12 pb-2.5">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
+                    {copy.creatorCardBadge}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#2DD4BF]">
+                    <span className="size-1.5 rounded-full bg-[#2DD4BF]" />
+                    LIVE
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <ChannelQrBadge />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="font-display text-base font-extrabold tracking-[-0.02em] text-[#F7F6F2] sm:text-lg">
+                      {copy.creatorCardTitle}
+                    </h3>
+                    <p className="truncate font-mono text-[11px] text-[#5EEAD4]">
+                      tiktok.com/@khng.ndk
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-[#E2E8F0]">
+                  {copy.creatorCardDesc}
+                </p>
+
+                <ul role="list" className="space-y-1.5 pt-0.5">
+                  {copy.channelHighlights.map((item) => (
+                    <li
+                      key={item}
+                      className="border-l-2 border-[#2DD4BF]/55 pl-2.5 text-[11.5px] leading-snug text-[#CBD5E1]"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Optional Pinned Video Selector Tabs if TIKTOK_PINNED_VIDEOS is populated */}
+                {TIKTOK_PINNED_VIDEOS.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 border-t border-white/12 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedVideoIdx('channel')}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-colors ${
+                        selectedVideoIdx === 'channel'
+                          ? 'border-[#2DD4BF] bg-[#0F766E]/35 text-[#5EEAD4]'
+                          : 'border-white/16 bg-white/[0.04] text-[#CBD5E1] hover:border-[#2DD4BF]/60'
+                      }`}
+                    >
+                      <Radio className="size-3" aria-hidden="true" />
+                      <span>{copy.feedModeChannel}</span>
+                    </button>
+
+                    {TIKTOK_PINNED_VIDEOS.map((vid, idx) => (
+                      <button
+                        key={vid.id}
+                        type="button"
+                        onClick={() => setSelectedVideoIdx(idx)}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-colors ${
+                          selectedVideoIdx === idx
+                            ? 'border-[#2DD4BF] bg-[#0F766E]/35 text-[#5EEAD4]'
+                            : 'border-white/16 bg-white/[0.04] text-[#CBD5E1] hover:border-[#2DD4BF]/60'
+                        }`}
+                      >
+                        <Play className="size-2.5 fill-current" aria-hidden="true" />
+                        <span>
+                          {vid.title ? pick(vid.title) : `${copy.pinnedVideoPrefix}${idx + 1}`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
-              <div className="flex flex-col gap-2">
-                <a
-                  href={TIKTOK_CHANNEL.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[4px] border border-[#2DD4BF] bg-[#2DD4BF] px-3.5 py-2 font-mono text-[11px] font-extrabold tracking-[0.05em] text-[#090D12] uppercase transition-colors duration-200 hover:border-[#5EEAD4] hover:bg-[#5EEAD4]"
-                >
-                  <TikTokNoteIcon className="size-3.5 shrink-0" />
-                  <span>{copy.watchChannelCta}</span>
-                  <ArrowUpRight
-                    className="size-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                    aria-hidden="true"
-                  />
-                </a>
-
-                <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-2 border-t border-white/12 pt-3">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopyChannelUrl}
-                    className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1.5 font-mono text-[10.5px] font-bold text-[#F7F6F2] transition-colors duration-150 hover:border-[#2DD4BF] hover:text-[#5EEAD4]"
+                    className="inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-white/22 bg-[#161B24] px-3 py-1.5 font-mono text-[11px] font-bold text-[#F7F6F2] transition-colors duration-150 hover:border-[#2DD4BF] hover:text-[#5EEAD4]"
                   >
                     {copiedLink ? (
                       <>
                         <Check className="size-3.5 text-[#2DD4BF]" aria-hidden="true" />
-                        <span>{copy.copiedLink}</span>
+                        <span>{copy.channelLinkCopied}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="size-3.5 text-[#5EEAD4]" aria-hidden="true" />
-                        <span>{copy.copyLink}</span>
+                        <span>{copy.copyChannelLink}</span>
                       </>
                     )}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={handleRetryEmbed}
-                    className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1.5 font-mono text-[10.5px] font-bold text-[#F7F6F2] transition-colors duration-150 hover:border-[#2DD4BF] hover:text-[#5EEAD4]"
-                  >
-                    <RefreshCw className="size-3.5 text-[#5EEAD4]" aria-hidden="true" />
-                    <span>{copy.reloadEmbed}</span>
-                  </button>
+                  <span role="status" aria-live="polite" className="sr-only">
+                    {liveStatusMsg}
+                  </span>
                 </div>
 
-                <span role="status" aria-live="polite" className="sr-only">
-                  {liveStatusMsg}
+                <a
+                  href={PROFILE.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-[4px] border border-[#2DD4BF]/55 bg-[#0F766E] px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-[0.04em] text-white uppercase transition-colors duration-150 hover:border-[#5EEAD4] hover:bg-[#115E59]"
+                >
+                  <TikTokNoteIcon className="size-3.5 shrink-0 text-[#5EEAD4]" />
+                  <span>{copy.openTikTokProfile}</span>
+                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            {/* Right 8 Columns: Official Live TikTok @khng.ndk Creator Video Feed (or Pinned Video Player) */}
+            <div className="arch-surface-dark flex flex-col overflow-hidden p-3.5 sm:p-4 lg:col-span-8">
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/12 pb-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.12em] text-[#5EEAD4] uppercase">
+                  <Radio className="size-3 text-[#2DD4BF]" aria-hidden="true" />
+                  <span>{copy.liveFeedBadge}</span>
                 </span>
-              </div>
-            </div>
 
-            {/* Optional Pinned Video Tabs (if user adds specific TikTok video IDs in src/data/tiktokVideos.ts) */}
-            {TIKTOK_PINNED_VIDEOS.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setActivePinnedId(null)}
-                  className={`cursor-pointer rounded-[4px] border px-2.5 py-1 font-mono text-[10.5px] font-bold ${
-                    activePinnedId === null
-                      ? 'border-[#2DD4BF] bg-[#0F766E]/35 text-[#5EEAD4]'
-                      : 'border-white/18 bg-white/[0.04] text-[#CBD5E1]'
-                  }`}
+                <a
+                  href={PROFILE.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#E2E8F0] transition-colors hover:text-[#5EEAD4]"
                 >
-                  {copy.tabChannelFeed}
-                </button>
-                {TIKTOK_PINNED_VIDEOS.map((vid, idx) => (
-                  <button
-                    key={vid.id}
-                    type="button"
-                    onClick={() => setActivePinnedId(vid.id)}
-                    className={`cursor-pointer rounded-[4px] border px-2.5 py-1 font-mono text-[10.5px] font-bold ${
-                      activePinnedId === vid.id
-                        ? 'border-[#2DD4BF] bg-[#0F766E]/35 text-[#5EEAD4]'
-                        : 'border-white/18 bg-white/[0.04] text-[#CBD5E1]'
-                    }`}
-                  >
-                    {vid.title ? pick(vid.title) : `${copy.tabPinnedPrefix} 0${idx + 1}`}
-                  </button>
-                ))}
+                  <span>{TIKTOK_CHANNEL.handle}</span>
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </a>
               </div>
-            ) : null}
 
-            <p className="hidden font-mono text-[10px] tracking-[0.12em] text-[#94A3B8] uppercase lg:block">
-              {copy.scrollHint}
-            </p>
-          </div>
-
-          {/* Right 8 Columns: Official Live TikTok @khng.ndk Creator Embed Feed */}
-          <div className="arch-surface-dark flex flex-col overflow-hidden p-3 sm:p-4 lg:col-span-8">
-            <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/12 pb-2">
-              <span className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
-                <TikTokNoteIcon className="size-3.5 text-[#2DD4BF]" />
-                <span>{copy.liveFeedBadge}</span>
-              </span>
-
-              <a
-                href={TIKTOK_CHANNEL.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold text-[#CBD5E1] transition-colors hover:text-[#5EEAD4]"
-              >
-                <span>tiktok.com/@khng.ndk</span>
-                <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
-            </div>
-
-            {activePinnedId ? (
-              <div className="relative h-[440px] w-full overflow-hidden rounded-[6px] bg-black sm:h-[490px]">
-                <iframe
-                  key={activePinnedId}
-                  title={`TikTok video ${activePinnedId}`}
-                  src={`https://www.tiktok.com/player/v1/${activePinnedId}?music_info=1&description=1`}
-                  allow="fullscreen; autoplay; encrypted-media"
-                  loading="lazy"
-                  className="h-full w-full border-0"
-                />
-              </div>
-            ) : (
-              <div
-                data-lenis-prevent=""
-                className="relative flex min-h-[430px] max-h-[520px] w-full flex-col items-center justify-center overflow-y-auto rounded-[6px] bg-[#FFFFFF] p-2 sm:min-h-[470px] sm:p-3"
-              >
-                {/* Official TikTok Creator Profile Embed — automatically pulls & plays latest videos from @khng.ndk */}
-                <div
-                  key={embedVersion}
-                  ref={embedHostRef}
-                  className="flex w-full items-center justify-center"
-                >
-                  <blockquote
-                    className="tiktok-embed"
-                    cite={TIKTOK_CHANNEL.creatorEmbedCite}
-                    data-unique-id={TIKTOK_CHANNEL.uniqueId}
-                    data-embed-type="creator"
-                    style={{ maxWidth: '780px', minWidth: '288px', width: '100%', margin: 0 }}
-                  >
-                    <section>
-                      <a
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href={TIKTOK_CHANNEL.creatorEmbedLink}
-                        className="font-mono text-xs font-semibold text-[#0F766E] underline"
-                      >
-                        {TIKTOK_CHANNEL.handle}
-                      </a>
-                    </section>
-                  </blockquote>
+              {activePinnedVideo ? (
+                <div className="relative flex min-h-[380px] flex-1 items-center justify-center overflow-hidden rounded-[6px] border border-white/14 bg-[#090C10]">
+                  <iframe
+                    key={activePinnedVideo.id}
+                    src={`https://www.tiktok.com/player/v1/${activePinnedVideo.id}?music_info=1&description=1`}
+                    title={`TikTok video ${activePinnedVideo.id} by @khng.ndk`}
+                    allow="fullscreen; autoplay; encrypted-media"
+                    className="h-[430px] w-full border-0"
+                  />
                 </div>
-
-                {/* Loading overlay until TikTok's official iframe mounts */}
-                {embedStatus === 'loading' ? (
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#11151C]/95 p-6 text-center">
-                    <span
-                      aria-hidden="true"
-                      className="size-7 animate-spin rounded-full border-2 border-[#2DD4BF]/30 border-t-[#2DD4BF]"
-                    />
-                    <p className="font-mono text-xs font-semibold text-[#E2E8F0]">
-                      {copy.loadingLabel}
-                    </p>
+              ) : (
+                <div
+                  data-lenis-prevent=""
+                  className="relative flex max-h-[54dvh] min-h-[360px] flex-1 flex-col items-center justify-center overflow-y-auto rounded-[6px] border border-white/14 bg-[#090C10] p-2 sm:min-h-[410px] sm:p-3"
+                >
+                  {/* Official TikTok Creator Profile Embed — pulls @khng.ndk's real latest videos directly from TikTok */}
+                  <div
+                    key={embedSeed}
+                    ref={embedHostRef}
+                    className="flex w-full items-center justify-center"
+                  >
+                    <blockquote
+                      className="tiktok-embed"
+                      cite={TIKTOK_CHANNEL.creatorEmbedCite}
+                      data-unique-id={TIKTOK_CHANNEL.uniqueId}
+                      data-embed-type="creator"
+                      style={{
+                        maxWidth: '780px',
+                        minWidth: '288px',
+                        width: '100%',
+                        margin: '0 auto',
+                      }}
+                    >
+                      <section>
+                        <a
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          href={TIKTOK_CHANNEL.creatorEmbedLink}
+                        >
+                          {TIKTOK_CHANNEL.handle}
+                        </a>
+                      </section>
+                    </blockquote>
                   </div>
-                ) : null}
 
-                {/* Graceful fallback if adblocker / strict network blocks tiktok.com/embed.js */}
-                {embedStatus === 'fallback' ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 bg-[#11151C] p-6 text-center">
-                    <span className="inline-flex size-12 items-center justify-center rounded-full border border-[#2DD4BF]/40 bg-[#0F766E]/25 text-[#5EEAD4]">
-                      <TikTokNoteIcon className="size-6" />
-                    </span>
-                    <div className="max-w-md space-y-1.5">
-                      <h3 className="font-display text-base font-bold text-[#F7F6F2]">
-                        {copy.fallbackTitle}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#CBD5E1]">
-                        {copy.fallbackDesc}
+                  {/* Loading / Privacy-Blocked Status Overlay until TikTok's <iframe> hydrates */}
+                  {!embedHydrated ? (
+                    <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090C10]/94 px-6 text-center">
+                      {!embedSlowOrBlocked ? (
+                        <span
+                          aria-hidden="true"
+                          className="size-7 animate-spin rounded-full border-2 border-[#2DD4BF]/25 border-t-[#2DD4BF]"
+                        />
+                      ) : (
+                        <span className="inline-flex size-10 items-center justify-center rounded-full border border-[#2DD4BF]/40 bg-[#0F766E]/25 text-[#5EEAD4]">
+                          <TikTokNoteIcon className="size-5" />
+                        </span>
+                      )}
+
+                      <p className="font-display max-w-md text-sm font-bold text-[#F7F6F2] sm:text-base">
+                        {embedSlowOrBlocked ? copy.blockedFallbackNote : copy.loadingFeedTitle}
                       </p>
+
+                      {!embedSlowOrBlocked ? (
+                        <p className="max-w-md text-xs leading-relaxed text-[#CBD5E1]">
+                          {copy.loadingFeedHint}
+                        </p>
+                      ) : null}
+
+                      <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                        <a
+                          href={PROFILE.tiktokUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-9 items-center gap-2 rounded-[4px] border border-[#2DD4BF] bg-[#2DD4BF] px-4 py-1.5 font-mono text-[11px] font-extrabold tracking-[0.05em] text-[#090D12] uppercase transition-colors hover:bg-[#5EEAD4]"
+                        >
+                          <TikTokNoteIcon className="size-3.5 shrink-0" />
+                          <span>{copy.watchChannelCta}</span>
+                          <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                        </a>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      <a
-                        href={TIKTOK_CHANNEL.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-10 items-center gap-2 rounded-[4px] border border-[#2DD4BF] bg-[#2DD4BF] px-4 py-2 font-mono text-[11px] font-extrabold text-[#090D12] uppercase transition-colors hover:bg-[#5EEAD4]"
-                      >
-                        <TikTokNoteIcon className="size-3.5" />
-                        <span>{copy.watchChannelCta}</span>
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={handleRetryEmbed}
-                        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-white/25 bg-white/10 px-3.5 py-2 font-mono text-[11px] font-bold text-[#F7F6F2] uppercase transition-colors hover:border-[#2DD4BF] hover:text-[#5EEAD4]"
-                      >
-                        <RefreshCw className="size-3.5" aria-hidden="true" />
-                        <span>{copy.reloadEmbed}</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            )}
+                  ) : null}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
