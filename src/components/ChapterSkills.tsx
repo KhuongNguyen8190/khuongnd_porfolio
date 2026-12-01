@@ -359,17 +359,20 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
 
       const stageH = stage?.clientHeight || window.innerHeight;
       // Guaranteed non-overlapping vertical spacing between consecutive sky layers
-      const layerSpacing = Math.max(260, Math.round(stageH * 0.37));
+      const layerSpacing = Math.max(270, Math.round(stageH * 0.38));
+      // Layer 7 (2-tier AI Spotlight) is ~2x taller than skill cards, so give it extra clearance above Layer 6
+      const spotlightGap = Math.max(155, Math.round(stageH * 0.19));
       const totalLayers = 8; // 0: Header, 1..6: Skill Groups, 7: AI Spotlight
       const streamT = range01(p, 0.52, 0.86);
-      // Travel from layer 0 entering top (-stageH*0.48) to layer 7 resting cleanly in center (0)
-      const headY = -stageH * 0.48 + streamT * (layerSpacing * (totalLayers - 1) + stageH * 0.52);
+      // Travel from layer 0 entering top (-stageH*0.48) to layer 7 resting cleanly in upper-center
+      const totalTravel = layerSpacing * (totalLayers - 1) + spotlightGap + stageH * 0.52;
+      const headY = -stageH * 0.48 + streamT * totalTravel;
 
       for (let idx = 0; idx < totalLayers; idx += 1) {
         const el = waterfallCardRefs.current[idx];
         if (!el) continue;
-        // Layer 0 leads downward first, followed by 1..7 spaced strictly by `layerSpacing` above it
-        const y = headY - idx * layerSpacing;
+        // Layer 0 leads downward first, followed by 1..7 spaced strictly by `layerSpacing` (+ extra clearance for taller Layer 7)
+        const y = headY - idx * layerSpacing - (idx === 7 ? spotlightGap : 0);
         // Soft atmospheric cloud-band fade as each layer enters top / exits bottom
         const normDist = Math.abs(y) / (stageH * 0.44);
         const opacity = Math.max(0, Math.min(1, 1 - Math.pow(Math.max(0, normDist - 0.35) / 0.65, 1.8)));
@@ -430,9 +433,9 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
 
   // Reusable AI-Powered Engineering Interactive Panel
   const aiPanelNode = (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Tier 1: Incident RCA (-95%) */}
-      <div className="arch-surface-dark px-4 py-3 text-[#F7F6F2]">
+      <div className="arch-surface-dark px-4 py-2.5 text-[#F7F6F2]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/14 pb-2">
           <div className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
             <Bot className="size-3.5 shrink-0" aria-hidden="true" />
@@ -507,7 +510,7 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
       </div>
 
       {/* Tier 2: AI Coding & Agentic Engineering */}
-      <div className="arch-surface-dark px-4 py-3 text-[#F7F6F2]">
+      <div className="arch-surface-dark px-4 py-2.5 text-[#F7F6F2]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/14 pb-2">
           <span className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#5EEAD4] uppercase">
             <Code2 className="size-3.5 shrink-0" aria-hidden="true" />
