@@ -21,7 +21,7 @@ export interface ChapterBattlegroundProps {
 }
 
 const TOTAL_PILLARS = ALI_PILLARS.length;
-const PILLAR_REVEAL_STARTS = [0.44, 0.50, 0.56] as const;
+const PILLAR_REVEAL_STARTS = [0.48, 0.54, 0.6] as const;
 
 export function ChapterBattleground({
   onActiveBeatChange,
@@ -100,40 +100,51 @@ export function ChapterBattleground({
           ? clampSafeZone((smoothAnchorRef.current.y - 50) * 0.2, -10, 10)
           : 0;
 
-        // 1. Localized dark editorial scrim dims 3D workstation monitor cleanly as copy enters
+        // 1. Localized dark editorial scrim dims 3D workstation monitor cleanly as copy enters and clears before next act
         if (scrimRef.current) {
-          const scrimAlpha = smootherstep(range01(p, 0.20, 0.34));
-          scrimRef.current.style.opacity = scrimAlpha.toFixed(3);
+          const scrimIn = smootherstep(range01(p, 0.28, 0.42));
+          const scrimOut = 1 - smootherstep(range01(p, 0.89, 0.95));
+          scrimRef.current.style.opacity = (scrimIn * scrimOut).toFixed(3);
         }
 
-        // 2. Sequential editorial reveal: eyebrow + hairline -> headline line 1 -> line 2 -> metric rail
-        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, p, 0.24, 0.33, {
+        // 2. Sequential editorial reveal (after full 3D establishing hold & screen zoom): 100% done at 0.68 -> Dwell [0.68..0.89]
+        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, p, 0.3, 0.39, {
+          exitStart: 0.89,
+          exitEnd: 0.95,
           driftX: driftX * 0.65,
           driftY: driftY * 0.65,
         });
-        applyHeadlineMaskReveal(headlineLine1Ref.current, p, 0.29, 0.39, {
+        applyHeadlineMaskReveal(headlineLine1Ref.current, p, 0.35, 0.44, {
           offsetY: 26,
+          exitStart: 0.89,
+          exitEnd: 0.95,
           driftX: driftX * 0.85,
           driftY: driftY * 0.85,
         });
-        applyHeadlineMaskReveal(headlineLine2Ref.current, p, 0.34, 0.44, {
+        applyHeadlineMaskReveal(headlineLine2Ref.current, p, 0.4, 0.49, {
           offsetY: 20,
+          exitStart: 0.89,
+          exitEnd: 0.95,
           driftX: driftX * 0.85,
           driftY: driftY * 0.85,
         });
-        applyStaggerReveal(metaRailRef.current, p, 0.39, 0.48, {
+        applyStaggerReveal(metaRailRef.current, p, 0.44, 0.53, {
           offsetY: 18,
+          exitStart: 0.89,
+          exitEnd: 0.95,
           driftX: driftX * 0.75,
           driftY: driftY * 0.75,
           interactive: true,
         });
 
-        // 3. Three achievement pillars reveal sequentially with 0.06 scroll stagger & subtle depth parallax
+        // 3. Three achievement pillars reveal sequentially with 0.06 scroll stagger -> Settled Dwell at 0.68
         PILLAR_REVEAL_STARTS.forEach((startP, idx) => {
           const depthFactor = 0.9 + idx * 0.14;
           applyStaggerReveal(pillarRefs.current[idx] ?? null, p, startP, startP + 0.08, {
             offsetX: isDesktop ? 16 : 0,
             offsetY: 18,
+            exitStart: 0.89,
+            exitEnd: 0.95,
             driftX: driftX * depthFactor,
             driftY: driftY * depthFactor,
             interactive: true,
@@ -142,7 +153,9 @@ export function ChapterBattleground({
 
         // 4. Delicate hairline SVG tether linking projected 3D monitor anchor to editorial header
         if (tetherSvgRef.current && tetherPathRef.current && tetherNodeRef.current) {
-          const tetherAlpha = isDesktop ? smootherstep(range01(p, 0.28, 0.42)) * 0.42 : 0;
+          const tetherIn = smootherstep(range01(p, 0.3, 0.44));
+          const tetherOut = 1 - smootherstep(range01(p, 0.88, 0.94));
+          const tetherAlpha = isDesktop ? tetherIn * tetherOut * 0.42 : 0;
           tetherSvgRef.current.style.opacity = tetherAlpha.toFixed(3);
           if (tetherAlpha > 0.01) {
             const ax = clampSafeZone(smoothAnchorRef.current.x, 38, 72);
@@ -160,7 +173,7 @@ export function ChapterBattleground({
         }
 
         // 5. Sync active pillar index cleanly WITHOUT calling parent callback inside React state updater
-        const pillarProgress = range01(p, 0.44, 0.88);
+        const pillarProgress = range01(p, 0.5, 0.82);
         const nextIdx = Math.min(
           TOTAL_PILLARS - 1,
           Math.floor(pillarProgress * TOTAL_PILLARS),
@@ -184,7 +197,7 @@ export function ChapterBattleground({
       }
 
       if (!sectionRef.current || prefersReducedMotion) return;
-      const targetP = 0.50 + (clamped / Math.max(1, TOTAL_PILLARS - 1)) * 0.34;
+      const targetP = 0.54 + (clamped / Math.max(1, TOTAL_PILLARS - 1)) * 0.26;
       if (sectionRef.current.closest('[data-slide-progress]')) {
         window.dispatchEvent(
           new CustomEvent('portfolio:set-slide-progress', { detail: { progress: targetP } }),

@@ -181,10 +181,10 @@ export function FooterSection() {
           ? clampSafeZone((smoothAnchorRef.current.y - 55) * 0.16, -8, 8)
           : 0;
 
-        // 0. Slogan appears right as the chess piece leaps up (0.06 -> 0.20), exits before pulling back to reveal info (0.34 -> 0.46)
+        // 0. Slogan appears right as the chess piece leaps up (0.05 -> 0.18), exits cleanly before pulling back (0.30 -> 0.40)
         if (sloganRef.current) {
-          const sloganEnter = smootherstep(range01(smoothP, 0.06, 0.20));
-          const sloganExit = 1 - smootherstep(range01(smoothP, 0.34, 0.46));
+          const sloganEnter = smootherstep(range01(smoothP, 0.05, 0.18));
+          const sloganExit = 1 - smootherstep(range01(smoothP, 0.3, 0.4));
           const sloganOp = sloganEnter * sloganExit;
           const sloganY = (1 - sloganEnter) * 18 - (1 - sloganExit) * 14;
           const sloganScale = 0.96 + sloganEnter * 0.04;
@@ -192,26 +192,26 @@ export function FooterSection() {
           sloganRef.current.style.transform = `translate3d(0, ${sloganY.toFixed(1)}px, 0) scale(${sloganScale.toFixed(4)})`;
         }
 
-        // 1. Eyebrow + hairline draw (after camera pulls back to the lounge)
-        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, smoothP, 0.48, 0.56, {
+        // 1. Eyebrow + hairline draw (after camera pulls back to the lounge): all complete by 0.80 -> Dwell [0.80..1.00]
+        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, smoothP, 0.44, 0.52, {
           driftX: driftX * 0.55,
           driftY: driftY * 0.55,
         });
 
         // 2. Headline Line 1 & Line 2 (clip-path mask reveal)
-        applyHeadlineMaskReveal(headlineLine1Ref.current, smoothP, 0.53, 0.62, {
+        applyHeadlineMaskReveal(headlineLine1Ref.current, smoothP, 0.48, 0.56, {
           offsetY: 26,
           driftX: driftX * 0.75,
           driftY: driftY * 0.75,
         });
-        applyHeadlineMaskReveal(headlineLine2Ref.current, smoothP, 0.58, 0.67, {
+        applyHeadlineMaskReveal(headlineLine2Ref.current, smoothP, 0.52, 0.6, {
           offsetY: 20,
           driftX: driftX * 0.75,
           driftY: driftY * 0.75,
         });
 
         // 3. Quick Contact Strip
-        applyStaggerReveal(contactStripRef.current, smoothP, 0.63, 0.72, {
+        applyStaggerReveal(contactStripRef.current, smoothP, 0.56, 0.64, {
           offsetY: 18,
           driftX: driftX * 0.85,
           driftY: driftY * 0.85,
@@ -219,7 +219,7 @@ export function FooterSection() {
         });
 
         // 4. Education & Credentials Editorial List
-        applyStaggerReveal(credentialsRef.current, smoothP, 0.69, 0.79, {
+        applyStaggerReveal(credentialsRef.current, smoothP, 0.62, 0.7, {
           offsetY: 20,
           driftX: driftX * 0.92,
           driftY: driftY * 0.92,
@@ -227,13 +227,13 @@ export function FooterSection() {
         });
 
         // 5. Hobbies & Location + Copyright Footer Line
-        applyStaggerReveal(hobbiesColRef.current, smoothP, 0.75, 0.84, {
+        applyStaggerReveal(hobbiesColRef.current, smoothP, 0.68, 0.76, {
           offsetY: 18,
           driftX: driftX * 1.0,
           driftY: driftY * 1.0,
           interactive: true,
         });
-        applyStaggerReveal(copyrightRef.current, smoothP, 0.81, 0.89, {
+        applyStaggerReveal(copyrightRef.current, smoothP, 0.73, 0.8, {
           offsetY: 14,
           driftX: driftX * 0.75,
           driftY: driftY * 0.75,

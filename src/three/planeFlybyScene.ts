@@ -781,10 +781,10 @@ export function createPlaneFlybyScene(
 
   /* ---------- Rocket Trajectory Helper (Vertical Liftoff -> Gravity Turn -> Orbit -> Blast-Off Exit) ---------- */
   const rocketPosAt = (pVal: number, outPos: Vector3): number => {
-    const ascentT = range01(pVal, 0.14, 0.88);
+    const ascentT = range01(pVal, 0.13, 0.88);
     // Smooth exponential-feel acceleration off the pad into orbit
     const climbCurve = Math.pow(ascentT, 1.72);
-    const blastT = Math.pow(range01(pVal, 0.88, 1.0), 1.65);
+    const blastT = Math.pow(range01(pVal, 0.89, 1.0), 1.65);
 
     // Gravity turn pitches gracefully eastward (+X) starting after clearing the gantry tower
     const turnT = smootherstep(range01(pVal, 0.22, 0.82));

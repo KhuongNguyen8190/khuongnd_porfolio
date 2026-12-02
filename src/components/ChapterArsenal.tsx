@@ -45,9 +45,10 @@ export interface ChapterArsenalProps {
 const TOTAL_PROJECTS = PORTFOLIO_PROJECTS.length;
 const MAX_INDEX = TOTAL_PROJECTS - 1;
 
-// Scroll progress window allocated for scrubbing across the 4 project cards [0..3] (only after ship zoom settles at 0.56)
-const PROJECT_PROGRESS_START = 0.66;
-const PROJECT_PROGRESS_SPAN = 0.29;
+// Scroll progress window allocated for scrubbing across the 4 project cards [0..3] (only after ship zoom settles at 0.50),
+// finishing at 0.86 to hold a clean Settled Dwell [0.86..0.91] before transitioning out [0.91..0.96]
+const PROJECT_PROGRESS_START = 0.6;
+const PROJECT_PROGRESS_SPAN = 0.26;
 
 /**
 - Maps normalized slide progress [0.54..0.94] to continuous card index [0..3]
@@ -277,10 +278,10 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
           ? clampSafeZone((dampedAnchorRef.current.yPct - 54) * 0.16, -7, 7)
           : 0;
 
-        // 0a. Opening Slogan & SD-WAN Capstone appear while the airliner sweeps across the cloud sea (0.06 -> 0.46)
+        // 0a. Opening Slogan & SD-WAN Capstone appear while the airliner sweeps across the cloud sea (0.05 -> 0.42)
         if (sloganRef.current) {
-          const sloganEnter = smootherstep(range01(p, 0.06, 0.2));
-          const sloganExit = 1 - smootherstep(range01(p, 0.34, 0.46));
+          const sloganEnter = smootherstep(range01(p, 0.05, 0.18));
+          const sloganExit = 1 - smootherstep(range01(p, 0.32, 0.42));
           const sloganOp = sloganEnter * sloganExit;
           const sloganY = (1 - sloganEnter) * 18 - (1 - sloganExit) * 14;
           const sloganScale = 0.96 + sloganEnter * 0.04;
@@ -288,8 +289,8 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
           sloganRef.current.style.transform = `translate3d(0, ${sloganY.toFixed(1)}px, 0) scale(${sloganScale.toFixed(4)})`;
         }
         if (capstoneRef.current) {
-          const capEnter = smootherstep(range01(p, 0.1, 0.22));
-          const capExit = 1 - smootherstep(range01(p, 0.34, 0.46));
+          const capEnter = smootherstep(range01(p, 0.08, 0.2));
+          const capExit = 1 - smootherstep(range01(p, 0.32, 0.42));
           const capOp = capEnter * capExit;
           const capY = (1 - capEnter) * 20 + (1 - capExit) * 14;
           capstoneRef.current.style.opacity = capOp.toFixed(3);
@@ -297,57 +298,74 @@ export function ChapterArsenal({ onHoverProject }: ChapterArsenalProps = {}) {
           capstoneRef.current.style.pointerEvents = capOp > 0.5 ? 'auto' : 'none';
         }
 
-        // 0b. Keep airliner flyover & camera dive 100% unobstructed; fade scrim & header box in ONLY as camera settles on the ship (0.50 -> 0.60)
+        // 0b. Keep airliner flyover & camera dive unobstructed; fade scrim & header in as camera settles (0.46 -> 0.61), exit cleanly (0.91 -> 0.96)
         if (scrimRef.current) {
-          const scrimAlpha = smootherstep(range01(p, 0.48, 0.6));
-          scrimRef.current.style.opacity = scrimAlpha.toFixed(3);
+          const scrimIn = smootherstep(range01(p, 0.46, 0.56));
+          const scrimOut = 1 - smootherstep(range01(p, 0.91, 0.96));
+          scrimRef.current.style.opacity = (scrimIn * scrimOut).toFixed(3);
         }
-        applyStaggerReveal(headerBoxRef.current, p, 0.52, 0.6, {
+        applyStaggerReveal(headerBoxRef.current, p, 0.48, 0.56, {
           offsetY: 16,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           driftX: driftX * 0.4,
           driftY: driftY * 0.35,
         });
 
-        // 1. Sequential Editorial Header Reveals — ONLY AFTER camera has zoomed down onto the cruise ship (0.54 -> 0.65)
-        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, p, 0.54, 0.61, {
+        // 1. Sequential Editorial Header Reveals — ONLY AFTER camera zooms down onto cruise ship (100% by 0.61)
+        applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, p, 0.5, 0.57, {
+          exitStart: 0.91,
+          exitEnd: 0.96,
           driftX: driftX * 0.5,
           driftY: driftY * 0.4,
         });
-        applyHeadlineMaskReveal(headlineLine1Ref.current, p, 0.56, 0.63, {
+        applyHeadlineMaskReveal(headlineLine1Ref.current, p, 0.52, 0.59, {
           offsetY: 20,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           driftX: driftX * 0.65,
           driftY: driftY * 0.45,
         });
-        applyHeadlineMaskReveal(headlineLine2Ref.current, p, 0.58, 0.65, {
+        applyHeadlineMaskReveal(headlineLine2Ref.current, p, 0.54, 0.6, {
           offsetY: 18,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           driftX: driftX * 0.75,
           driftY: driftY * 0.45,
         });
-        applyStaggerReveal(subtitleRef.current, p, 0.6, 0.66, {
+        applyStaggerReveal(subtitleRef.current, p, 0.55, 0.61, {
           offsetY: 14,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           driftX: driftX * 0.5,
           driftY: driftY * 0.35,
         });
-        applyStaggerReveal(controlsBarRef.current, p, 0.58, 0.65, {
+        applyStaggerReveal(controlsBarRef.current, p, 0.54, 0.6, {
           offsetY: 14,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           interactive: true,
         });
 
-        // 2. Project Showcase Stage — reveals ONLY AFTER camera has zoomed down onto the cruise ship (0.58 -> 0.68)
-        applyStaggerReveal(carouselStageRef.current, p, 0.58, 0.68, {
+        // 2. Project Showcase Stage — reveals cleanly at 0.54 -> 0.61, holds through Dwell, vacates at 0.91 -> 0.96
+        applyStaggerReveal(carouselStageRef.current, p, 0.54, 0.61, {
           offsetY: 26,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           interactive: true,
         });
-        applyStaggerReveal(mobileCardRef.current, p, 0.58, 0.68, {
+        applyStaggerReveal(mobileCardRef.current, p, 0.54, 0.61, {
           offsetY: 20,
+          exitStart: 0.91,
+          exitEnd: 0.96,
           interactive: true,
         });
 
         // 4. Desktop SVG Hairline Tether tracking the 3D Cruise Ship projection
         if (tetherSvgRef.current) {
-          const tetherAlpha = isDesktop
-            ? Math.max(0, Math.min(1, (p - 0.56) / 0.12)) * 0.55
-            : 0;
+          const tetherIn = Math.max(0, Math.min(1, (p - 0.52) / 0.12));
+          const tetherOut = 1 - smootherstep(range01(p, 0.9, 0.95));
+          const tetherAlpha = isDesktop ? tetherIn * tetherOut * 0.55 : 0;
           tetherSvgRef.current.style.opacity = tetherAlpha.toFixed(3);
           if (tetherAlpha > 0.01) {
             const originX = 16;

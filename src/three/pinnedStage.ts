@@ -233,6 +233,8 @@ export function computePinnedProgress(section: HTMLElement): number {
   return MathUtils.clamp(-rect.top / travel, 0, 1);
 }
 
+let warmStaggerCounter = 0;
+
 export function mountPinnedStage({
   canvas,
   section,
@@ -401,20 +403,32 @@ export function mountPinnedStage({
     onProgress?.(smoothed);
   };
 
+  const isPreloaderDone = () =>
+    typeof document !== 'undefined' && document.documentElement.dataset.preloaderDone === '1';
+
   const syncVisibility = (isIntersecting: boolean) => {
     const nowVisible = slideHost ? isSlideHostActive(slideHost) : isIntersecting;
-    if (nowVisible && !visible) {
-      visible = true;
-      needsSnap = true;
-      renderWarmFrame();
-      start();
+    if (nowVisible) {
+      if (!visible) {
+        visible = true;
+        needsSnap = true;
+        renderWarmFrame();
+      }
+      // Pause continuous background rAF behind BootPreloader until Start completes, keeping a painted 2D frame ready
+      if (isPreloaderDone() && !document.hidden) {
+        start();
+      } else {
+        stop();
+      }
     } else if (!nowVisible && visible) {
       visible = false;
       stop();
     }
   };
 
-  // Pre-render 1 warm-up frame on mount + 1 post-GLB-cache-settle pass so every chapter's 2D canvas has a painted frame ready
+  // Pre-render 1 warm-up frame on mount + staggered post-GLB-cache-settle pass so every chapter's 2D canvas has a painted frame ready
+  const warmDelayMs = 160 + (warmStaggerCounter % 6) * 220;
+  warmStaggerCounter += 1;
   const warmRafId = window.requestAnimationFrame(() => {
     if (!visible) {
       renderWarmFrame();
@@ -431,7 +445,7 @@ export function mountPinnedStage({
     if (!visible) {
       renderWarmFrame();
     }
-  }, 160);
+  }, warmDelayMs);
 
   let lastIntersecting = !slideHost;
   const intersection = new IntersectionObserver(
@@ -465,7 +479,9 @@ export function mountPinnedStage({
     );
     if (visible && !document.hidden) {
       renderWarmFrame();
-      start();
+      if (isPreloaderDone()) {
+        start();
+      }
     } else if (!visible) {
       renderWarmFrame();
     }
@@ -474,11 +490,21 @@ export function mountPinnedStage({
   const onVisibilityChange = () => {
     if (document.hidden) {
       stop();
-    } else if (visible) {
+    } else if (visible && isPreloaderDone()) {
       start();
     }
   };
+  const onStageRefresh = () => {
+    if (visible) {
+      renderWarmFrame();
+    }
+  };
+  const onPreloaderDone = () => {
+    syncVisibility(lastIntersecting);
+  };
   document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('portfolio:stage-refresh', onStageRefresh);
+  window.addEventListener('portfolio:preloader-done', onPreloaderDone);
 
   return () => {
     window.cancelAnimationFrame(warmRafId);
@@ -491,6 +517,8 @@ export function mountPinnedStage({
     resizeObserver?.disconnect();
     window.removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('portfolio:stage-refresh', onStageRefresh);
+    window.removeEventListener('portfolio:preloader-done', onPreloaderDone);
     stage.dispose();
   };
 }

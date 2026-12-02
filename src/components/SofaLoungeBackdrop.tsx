@@ -558,7 +558,7 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
 
       // 1. Center White Pawn opening move: leaps forward 2 squares toward the center (1. e4)
       if (centerPawnMesh) {
-        const moveT = easeInOutCubic(range01(smoothP, 0.04, 0.34));
+        const moveT = easeInOutCubic(range01(smoothP, 0.04, 0.3));
         const squareSize = chessLocalSpan / 10.2;
         const arcY = Math.sin(moveT * Math.PI) * squareSize * 0.75;
         centerPawnMesh.position.set(
@@ -568,12 +568,12 @@ export function SofaLoungeBackdrop({ onAnchor }: SofaLoungeBackdropProps = {}) {
         );
       }
 
-      // 2. Camera starts close-up on the chess board -> pulls back smoothly to the full sofa lounge (0.28 -> 0.56)
-      const pullBackT = smootherstep(range01(smoothP, 0.28, 0.56));
+      // 2. Camera starts close-up on the chess board -> pulls back smoothly to the full sofa lounge (0.26 -> 0.50)
+      const pullBackT = smootherstep(range01(smoothP, 0.26, 0.5));
 
-      // Keep 3D scene 100% crisp during chess move + slogan; fade soft left scrim in only as contact text enters (0.46 -> 0.60)
+      // Keep 3D scene crisp during chess move + slogan; fade soft left scrim in only as contact text enters (0.42 -> 0.54)
       if (veilRef.current) {
-        const veilAlpha = prefersReducedMotion ? 1 : smootherstep(range01(smoothP, 0.46, 0.60));
+        const veilAlpha = prefersReducedMotion ? 1 : smootherstep(range01(smoothP, 0.42, 0.54));
         veilRef.current.style.opacity = veilAlpha.toFixed(3);
       }
 

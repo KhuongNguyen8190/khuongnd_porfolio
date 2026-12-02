@@ -55,6 +55,7 @@ html {
   overflow: hidden;
   height: 100dvh;
   overscroll-behavior: none;
+  background-color: #111113;
 }
 
 body {
@@ -62,7 +63,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: var(--color-canvas);
+  background-color: #111113;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size-adjust: from-font;

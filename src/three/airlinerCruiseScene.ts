@@ -868,8 +868,8 @@ export function createAirlinerCruiseScene(
     const strobeFlash = Math.pow(Math.max(0, Math.sin(elapsed * 5.2)), 14);
     (strobeLight.material as MeshBasicMaterial).opacity = 0.15 + strobeFlash * 0.85;
 
-    /* ---------- 100% Opaque Volumetric Cloud Sea V-Wake Reveal (0.02 -> 0.32) ---------- */
-    const cloudSweep = smootherstep(range01(p, 0.02, 0.32));
+    /* ---------- 100% Opaque Volumetric Cloud Sea V-Wake Reveal (0.02 -> 0.30) ---------- */
+    const cloudSweep = smootherstep(range01(p, 0.02, 0.3));
     const showClouds = cloudSweep < 0.995;
     cloudLowerMesh.visible = showClouds;
     cloudUpperMesh.visible = showClouds;
@@ -904,9 +904,9 @@ export function createAirlinerCruiseScene(
     wakeMesh.position.set(shipX - Math.cos(yaw) * 15.2, 0.15, Math.sin(yaw) * 15.2);
     wakeMesh.rotation.set(-Math.PI / 2, 0, yaw);
 
-    /* ---------- Phase 2 (0.24 -> 0.56): Camera Dive/Zoom -> Phase 3 (0.56 -> 1.00): Close-Up Orbit ---------- */
-    const settleT = easeInOutCubic(range01(p, 0.24, 0.56));
-    const orbitT = smootherstep(range01(p, 0.56, 1.0));
+    /* ---------- Phase 2 (0.22 -> 0.50): Camera Dive/Zoom -> Phase 3 (0.50 -> 1.00): Close-Up Orbit ---------- */
+    const settleT = easeInOutCubic(range01(p, 0.22, 0.5));
+    const orbitT = smootherstep(range01(p, 0.5, 1.0));
 
     const overheadX = 0.0;
     const overheadY = isPortrait ? 62.0 : 56.0;

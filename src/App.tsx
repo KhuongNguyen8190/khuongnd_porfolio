@@ -59,11 +59,11 @@ function prefetchAllChapterChunks(): void {
  *   Act `i` across `[act_{i+1}.start, act_{i+1}.start + OVERLAP]` while BOTH acts keep
  *   animating in 3D, guaranteeing 100% solid pixel coverage with zero bleed-through dip.
  */
-const TOTAL_WHEEL_SPAN = 14500;
-const OVERLAP = 0.028;
-const WAKE_MARGIN = 0.006;
-const SOLO_PROGRESS_START = 0.03;
-const SOLO_PROGRESS_END = 0.96;
+const TOTAL_WHEEL_SPAN = 24000;
+const OVERLAP = 0.016;
+const WAKE_MARGIN = 0.005;
+const SOLO_PROGRESS_START = 0.02;
+const SOLO_PROGRESS_END = 0.94;
 
 interface ActTimeline {
   id: ChapterId;
@@ -74,11 +74,11 @@ interface ActTimeline {
 }
 
 const ACTS: readonly ActTimeline[] = [
-  { id: 'prologue', start: 0.0, end: 0.228, navAt: 0.0, fallbackBg: '#111113' },
-  { id: 'battleground', start: 0.2, end: 0.428, navAt: 0.23, fallbackBg: '#0F1926' },
-  { id: 'skills', start: 0.4, end: 0.658, navAt: 0.43, fallbackBg: '#0D1321' },
-  { id: 'projects', start: 0.63, end: 0.858, navAt: 0.66, fallbackBg: '#101528' },
-  { id: 'contact', start: 0.83, end: 1.0, navAt: 0.86, fallbackBg: '#E5DDD0' },
+  { id: 'prologue', start: 0.0, end: 0.2, navAt: 0.0, fallbackBg: '#111113' },
+  { id: 'battleground', start: 0.184, end: 0.386, navAt: 0.2, fallbackBg: '#0F1926' },
+  { id: 'skills', start: 0.37, end: 0.636, navAt: 0.386, fallbackBg: '#0D1321' },
+  { id: 'projects', start: 0.62, end: 0.846, navAt: 0.636, fallbackBg: '#101528' },
+  { id: 'contact', start: 0.83, end: 1.0, navAt: 0.846, fallbackBg: '#181410' },
 ];
 
 const CHAPTER_TO_ACT: Record<ChapterId, number> = {
@@ -345,15 +345,15 @@ function PortfolioShell() {
       const curr = currentGlobalRef.current;
       const next = prefersReducedMotionRef.current
         ? target
-        : curr + (target - curr) * (1 - Math.exp(-9.5 * dt));
-      const snapped = Math.abs(target - next) < 0.00012 ? target : next;
+        : curr + (target - curr) * (1 - Math.exp(-7.6 * dt));
+      const snapped = Math.abs(target - next) < 0.0001 ? target : next;
 
       if (snapped !== curr) {
         currentGlobalRef.current = snapped;
         applyTimelineAt(snapped);
       }
 
-      if (Math.abs(targetGlobalRef.current - currentGlobalRef.current) >= 0.00012) {
+      if (Math.abs(targetGlobalRef.current - currentGlobalRef.current) >= 0.0001) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         lastTime = 0;
@@ -442,7 +442,13 @@ function PortfolioShell() {
   }, []);
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.preloaderDone = preloaderDone ? '1' : '0';
+    }
     if (!preloaderDone) return;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('portfolio:preloader-done'));
+    }
     prefetchAllChapterChunks();
 
     void import('./three/gltfTransitionScenes')
@@ -511,16 +517,16 @@ function PortfolioShell() {
 
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault();
-        advanceGlobalBy(0.025);
+        advanceGlobalBy(0.015);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        advanceGlobalBy(-0.025);
+        advanceGlobalBy(-0.015);
       } else if (e.key === 'PageDown') {
         e.preventDefault();
-        advanceGlobalBy(0.08);
+        advanceGlobalBy(0.05);
       } else if (e.key === 'PageUp') {
         e.preventDefault();
-        advanceGlobalBy(-0.08);
+        advanceGlobalBy(-0.05);
       } else if (e.key === 'Home') {
         e.preventDefault();
         seekGlobalProgress(0, { syncHash: true });
@@ -596,7 +602,41 @@ function PortfolioShell() {
     window.addEventListener('portfolio:set-slide-progress', handleSetSlideProgress);
     window.addEventListener('portfolio:navigate-slide', handleNavigateSlide);
 
+    const win = window as Window & {
+      __PORTFOLIO_TIMELINE__?: {
+        getState: () => {
+          globalProgress: number;
+          targetGlobalProgress: number;
+          activeSlide: number;
+          activeChapter: ChapterId;
+          acts: readonly ActTimeline[];
+        };
+        seekGlobal: (g: number, immediate?: boolean) => void;
+        seekActLocal: (actIndex: number, localProgress: number, immediate?: boolean) => void;
+      };
+    };
+    win.__PORTFOLIO_TIMELINE__ = {
+      getState: () => ({
+        globalProgress: currentGlobalRef.current,
+        targetGlobalProgress: targetGlobalRef.current,
+        activeSlide: activeSlideRef.current,
+        activeChapter: ACTS[activeSlideRef.current]?.id ?? 'prologue',
+        acts: ACTS,
+      }),
+      seekGlobal: (g: number, immediate = true) => {
+        seekGlobalProgress(g, { immediate, syncHash: false });
+      },
+      seekActLocal: (actIndex: number, localProgress: number, immediate = true) => {
+        const clampedIdx = Math.max(0, Math.min(ACTS.length - 1, Math.round(actIndex)));
+        seekGlobalProgress(computeGlobalFromActLocal(clampedIdx, localProgress), {
+          immediate,
+          syncHash: false,
+        });
+      },
+    };
+
     return () => {
+      delete win.__PORTFOLIO_TIMELINE__;
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
@@ -686,6 +726,7 @@ function PortfolioShell() {
                 backgroundColor: act?.fallbackBg ?? '#111113',
                 transition: 'none',
               }}
+              data-chapter-id={act?.id ?? ''}
               className="slide-stage-host fixed inset-0 h-dvh w-full overflow-hidden will-change-[opacity]"
             >
               {stagesReadyToMount || preloaderDone ? <Suspense fallback={null}>{node}</Suspense> : null}

@@ -66,11 +66,11 @@ export default defineConfig({
       name: 'desktop-chromium',
       use: {
         ...devices['Desktop Chrome'],
+        channel: useChromeChannel ? 'chrome' : undefined,
         viewport: { width: 1440, height: 900 },
         deviceScaleFactor: 1,
         hasTouch: false,
         launchOptions: {
-          channel: useChromeChannel ? 'chrome' : undefined,
           args: CHROMIUM_WEBGL_ARGS,
         },
       },
@@ -79,12 +79,12 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: {
         ...devices['Pixel 7'],
+        channel: useChromeChannel ? 'chrome' : undefined,
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 2,
         isMobile: true,
         hasTouch: true,
         launchOptions: {
-          channel: useChromeChannel ? 'chrome' : undefined,
           args: CHROMIUM_WEBGL_ARGS,
         },
       },

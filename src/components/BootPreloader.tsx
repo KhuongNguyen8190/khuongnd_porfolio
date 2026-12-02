@@ -487,7 +487,7 @@ export function BootPreloader({
           Group,
           HemisphereLight,
           MeshBasicMaterial,
-          PCFSoftShadowMap,
+          PCFShadowMap,
           PerspectiveCamera,
           PlaneGeometry: ThreePlaneGeometry,
           PMREMGenerator,
@@ -533,7 +533,7 @@ export function BootPreloader({
         renderer.toneMappingExposure = 0.84;
         renderer.outputColorSpace = SRGBColorSpace;
         renderer.shadowMap.enabled = !isSoftwareRenderer;
-        renderer.shadowMap.type = PCFSoftShadowMap;
+        renderer.shadowMap.type = PCFShadowMap;
 
         const scene = new Scene();
         scene.background = new Color(0x182030);
@@ -759,6 +759,11 @@ export function BootPreloader({
       })
       .catch(() => {
         // Keep lightweight architectural facade visible if GLB fails
+        if (!disposed) {
+          setSceneReady(true);
+          onPreloadReadyRef.current?.();
+          startIdleAssetPreload(0);
+        }
       });
 
     let rafId = 0;
@@ -1130,6 +1135,10 @@ export function BootPreloader({
     };
       } catch {
         // Keep lightweight architectural facade visible if 3D init fails
+        if (!disposed) {
+          setSceneReady(true);
+          onPreloadReadyRef.current?.();
+        }
       }
     };
 
@@ -1184,16 +1193,16 @@ export function BootPreloader({
             />
           )}
 
-          {/* Golden-Hour Sunset Doorway Flood Veil as Director Exits */}
+          {/* Golden-Hour Sunset Doorway Flood Veil as Director Exits (soft warm glow — never bright white flash) */}
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
-            animate={opening ? { opacity: [0, 0.24, 0.94] } : { opacity: 0 }}
-            transition={{ duration: 0.65, delay: 1.0, ease: DOOR_EASE }}
+            animate={opening ? { opacity: [0, 0.38, 0.1] } : { opacity: 0 }}
+            transition={{ duration: 0.65, delay: 0.95, ease: DOOR_EASE }}
             className="pointer-events-none fixed inset-0 z-10"
             style={{
               background:
-                'radial-gradient(68% 68% at 50% 42%, rgba(255, 224, 178, 0.95) 0%, rgba(245, 168, 92, 0.72) 52%, rgba(247, 246, 242, 0.92) 100%)',
+                'radial-gradient(68% 68% at 50% 42%, rgba(245, 168, 92, 0.52) 0%, rgba(217, 119, 6, 0.28) 52%, rgba(17, 17, 19, 0.65) 100%)',
             }}
           />
 

@@ -245,10 +245,10 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
         dt,
       );
 
-      // Act 1: 3D-Rocket-Anchored Editorial Intro — stays visible during liftoff below the clouds (0.00 -> 0.52)
+      // Act 1: 3D-Rocket-Anchored Editorial Intro — stays visible during liftoff below the clouds (0.00 -> 0.43)
       if (overlay && card && stage) {
         const enterContainer = Math.max(p < 0.03 ? 0.96 : 0, smootherstep(range01(p, 0.0, 0.06)));
-        const exitContainer = 1 - smootherstep(range01(p, 0.42, 0.52));
+        const exitContainer = 1 - smootherstep(range01(p, 0.35, 0.43));
         const containerOpacity = enterContainer * exitContainer;
         overlay.style.opacity = containerOpacity.toFixed(3);
 
@@ -325,35 +325,36 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
       }
 
       // Sequential Act 1 Rocket Intro Typography (visible during liftoff below clouds, exits as shuttle clears cloud deck)
-      applyEyebrowReveal(sloganEyebrowRef.current, sloganLineRef.current, p, 0.01, 0.10, {
-        exitStart: 0.42,
-        exitEnd: 0.51,
+      applyEyebrowReveal(sloganEyebrowRef.current, sloganLineRef.current, p, 0.01, 0.1, {
+        exitStart: 0.35,
+        exitEnd: 0.43,
       });
       applyHeadlineMaskReveal(sloganHead1Ref.current, p, 0.05, 0.14, {
         offsetY: 22,
-        exitStart: 0.42,
-        exitEnd: 0.51,
+        exitStart: 0.35,
+        exitEnd: 0.43,
       });
       applyHeadlineMaskReveal(sloganHead2Ref.current, p, 0.09, 0.18, {
         offsetY: 24,
-        exitStart: 0.42,
-        exitEnd: 0.51,
+        exitStart: 0.35,
+        exitEnd: 0.43,
       });
       applyStaggerReveal(sloganSubRef.current, p, 0.14, 0.24, {
         offsetY: 14,
-        exitStart: 0.42,
-        exitEnd: 0.51,
+        exitStart: 0.35,
+        exitEnd: 0.43,
       });
 
-      // Act 2: Continuous Sky-Layer Waterfall — starts ONLY AFTER the rocket clears the cloud layer (p >= 0.52)
+      // Act 2: Continuous Sky-Layer Waterfall — starts ONLY AFTER Act 1 exits cleanly (p >= 0.44),
+      // scrubs 8 layers smoothly across [0.45..0.79], rests in Settled Dwell [0.79..0.89], then exits [0.89..0.95]
       const isDesktop = (stage?.clientWidth || window.innerWidth) >= 768;
       const rocketDriftX = isDesktop
         ? clampSafeZone((dampedRocketRef.current.noseXPct - 36) * 0.22, -10, 10)
         : 0;
 
       if (conveyorWrapRef.current) {
-        const enterAlpha = smootherstep(range01(p, 0.51, 0.57));
-        const exitAlpha = 1 - smootherstep(range01(p, 0.88, 0.94));
+        const enterAlpha = smootherstep(range01(p, 0.44, 0.5));
+        const exitAlpha = 1 - smootherstep(range01(p, 0.89, 0.95));
         conveyorWrapRef.current.style.opacity = (enterAlpha * exitAlpha).toFixed(3);
       }
 
@@ -363,7 +364,7 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
       // Layer 7 (2-tier AI Spotlight) is ~2x taller than skill cards, so give it extra clearance above Layer 6
       const spotlightGap = Math.max(155, Math.round(stageH * 0.19));
       const totalLayers = 8; // 0: Header, 1..6: Skill Groups, 7: AI Spotlight
-      const streamT = range01(p, 0.52, 0.86);
+      const streamT = range01(p, 0.45, 0.79);
       // Travel from layer 0 entering top (-stageH*0.48) to layer 7 resting cleanly in upper-center
       const totalTravel = layerSpacing * (totalLayers - 1) + spotlightGap + stageH * 0.52;
       const headY = -stageH * 0.48 + streamT * totalTravel;
@@ -385,12 +386,27 @@ export function ChapterSkills({ onSimPhaseChange }: ChapterSkillsProps = {}) {
       }
 
       // Keep Header internal typography crisp once layer 0 enters above the clouds
-      applyEyebrowReveal(headerEyebrowRef.current, headerLineRef.current, p, 0.52, 0.57);
-      applyHeadlineMaskReveal(headerTitle1Ref.current, p, 0.53, 0.58, { offsetY: 16 });
-      applyHeadlineMaskReveal(headerTitle2Ref.current, p, 0.54, 0.59, { offsetY: 18 });
-      applyStaggerReveal(headerSubRef.current, p, 0.55, 0.60, { offsetY: 12 });
+      applyEyebrowReveal(headerEyebrowRef.current, headerLineRef.current, p, 0.45, 0.5, {
+        exitStart: 0.89,
+        exitEnd: 0.95,
+      });
+      applyHeadlineMaskReveal(headerTitle1Ref.current, p, 0.46, 0.51, {
+        offsetY: 16,
+        exitStart: 0.89,
+        exitEnd: 0.95,
+      });
+      applyHeadlineMaskReveal(headerTitle2Ref.current, p, 0.47, 0.52, {
+        offsetY: 18,
+        exitStart: 0.89,
+        exitEnd: 0.95,
+      });
+      applyStaggerReveal(headerSubRef.current, p, 0.48, 0.53, {
+        offsetY: 12,
+        exitStart: 0.89,
+        exitEnd: 0.95,
+      });
 
-      if (p >= 0.78 && !hasAutoTriggeredRef.current) {
+      if (p >= 0.72 && !hasAutoTriggeredRef.current) {
         triggerAutoSim();
       }
     },

@@ -254,14 +254,14 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     // Soft localized editorial scrim fades in with eyebrow and clears before the Ferrari turbo dash
     if (leftScrimRef.current) {
       const scrimIn = smootherstep(range01(p, 0.01, 0.10));
-      const scrimOut = 1 - smootherstep(range01(p, 0.79, 0.91));
+      const scrimOut = 1 - smootherstep(range01(p, 0.78, 0.90));
       leftScrimRef.current.style.opacity = (scrimIn * scrimOut).toFixed(3);
     }
 
     // 1. Eyebrow tag + hairline scaleX draw line (0.01 -> 0.09)
     applyEyebrowReveal(eyebrowRef.current, eyebrowLineRef.current, p, 0.01, 0.09, {
-      exitStart: 0.80,
-      exitEnd: 0.90,
+      exitStart: 0.79,
+      exitEnd: 0.89,
       driftX: driftX * 0.65,
       driftY: driftY * 0.5,
     });
@@ -269,15 +269,15 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     // 2. Headline Line 1 & Headline Line 2 (independent upward mask reveal, offset rhythm)
     applyHeadlineMaskReveal(headlineLine1Ref.current, p, 0.05, 0.14, {
       offsetY: 26,
-      exitStart: 0.80,
-      exitEnd: 0.91,
+      exitStart: 0.79,
+      exitEnd: 0.89,
       driftX,
       driftY: driftY * 0.6,
     });
     applyHeadlineMaskReveal(headlineLine2Ref.current, p, 0.10, 0.19, {
       offsetY: 30,
-      exitStart: 0.80,
-      exitEnd: 0.91,
+      exitStart: 0.79,
+      exitEnd: 0.90,
       driftX: driftX * 0.92,
       driftY: driftY * 0.6,
     });
@@ -285,8 +285,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     // Role subtitle line (0.14 -> 0.22)
     applyStaggerReveal(roleLineRef.current, p, 0.14, 0.22, {
       offsetY: 16,
-      exitStart: 0.80,
-      exitEnd: 0.91,
+      exitStart: 0.79,
+      exitEnd: 0.90,
       driftX: driftX * 0.75,
       driftY: driftY * 0.5,
     });
@@ -294,8 +294,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     // 3. Full unclamped Bio paragraph (0.17 -> 0.26)
     applyStaggerReveal(bioRef.current, p, 0.17, 0.26, {
       offsetY: 18,
-      exitStart: 0.80,
-      exitEnd: 0.91,
+      exitStart: 0.79,
+      exitEnd: 0.90,
       driftX: driftX * 0.65,
       driftY: driftY * 0.45,
     });
@@ -305,8 +305,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     metricStarts.forEach((start, idx) => {
       applyStaggerReveal(metricItemRefs.current[idx] ?? null, p, start, start + 0.07, {
         offsetY: 18,
-        exitStart: 0.80,
-        exitEnd: 0.92,
+        exitStart: 0.79,
+        exitEnd: 0.90,
         driftX: driftX * 0.45,
         driftY: driftY * 0.35,
       });
@@ -315,8 +315,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     // 4b. Action CTA Row (0.42 -> 0.50)
     applyStaggerReveal(ctaRowRef.current, p, 0.42, 0.50, {
       offsetY: 14,
-      exitStart: 0.80,
-      exitEnd: 0.92,
+      exitStart: 0.79,
+      exitEnd: 0.90,
       driftX: driftX * 0.45,
       driftY: driftY * 0.35,
       interactive: true,
@@ -326,8 +326,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     applyStaggerReveal(architectureRef.current, p, 0.50, 0.60, {
       offsetX: 16,
       offsetY: 14,
-      exitStart: 0.80,
-      exitEnd: 0.93,
+      exitStart: 0.79,
+      exitEnd: 0.91,
       driftX: -driftX * 0.45,
       driftY: driftY * 0.35,
       interactive: true,
@@ -335,8 +335,8 @@ export function HeroSection({ preloaderDone = true }: HeroSectionProps = {}) {
     applyStaggerReveal(liveDemoRef.current, p, 0.58, 0.68, {
       offsetX: 16,
       offsetY: 18,
-      exitStart: 0.80,
-      exitEnd: 0.94,
+      exitStart: 0.79,
+      exitEnd: 0.91,
       driftX: -driftX * 0.45,
       driftY: driftY * 0.35,
       interactive: true,

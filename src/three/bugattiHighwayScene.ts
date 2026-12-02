@@ -735,8 +735,9 @@ export function createBugattiHighwayScene(
         // Ignore if context is not yet sized
       }
 
-      // Wait 2 frames so pinnedStage blits the fully loaded Ferrari onto Hero's 2D canvas before unlocking Start
+      // Blit freshly loaded Ferrari SF90 onto Hero's 2D canvas behind Start screen before unlocking
       if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('portfolio:stage-refresh'));
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             if (isDisposed) return;
@@ -801,13 +802,13 @@ export function createBugattiHighwayScene(
     const isPortrait = width / Math.max(1, height) < 0.85;
 
     // 100% scroll-driven phases (when user stops scrolling, car, wheels, road & buildings stay 100% STILL):
-    // 0.00 -> 0.78: Smooth horizontal travel along real Building.blend towers while Hero cards appear
-    // 0.80 -> 0.97: High-speed turbo dash ONLY AFTER all Hero text is fully revealed ("vút đi")!
-    // 0.92 -> 1.00: Smooth upward sky dissolve into Slide 2
+    // 0.00 -> 0.76: Smooth horizontal travel along real Building.blend towers while Hero cards are revealed & settled in Dwell
+    // 0.79 -> 0.95: High-speed turbo dash ONLY AFTER all Hero text finishes its Dwell ("vút đi")!
+    // 0.90 -> 1.00: Smooth upward sky dissolve into Slide 2
     const diveT = easeInOutCubic(range01(p, 0.02, 0.76));
-    const dashT = range01(p, 0.8, 0.97);
+    const dashT = range01(p, 0.79, 0.95);
     const dashEase = dashT * dashT * (3 - 2 * dashT) * 0.35 + dashT * dashT * dashT * 0.65;
-    const exitSkyT = smootherstep(range01(p, 0.92, 1.0));
+    const exitSkyT = smootherstep(range01(p, 0.9, 1.0));
 
     // Purely scroll-driven travel distance (ZERO autonomous elapsed movement!)
     const roadDist = p * 140 + dashEase * 135;
