@@ -163,11 +163,12 @@ function computeGlobalFromActLocal(actIndex: number, localProgress: number): num
 }
 
 function resolveInitialGlobalProgress(): number {
-  if (typeof window === 'undefined') return 0;
-  const hashId = window.location.hash.replace(/^#/, '');
-  if (isChapterId(hashId)) {
-    const idx = CHAPTER_TO_ACT[hashId];
-    return ACTS[idx]?.navAt ?? 0;
+  if (typeof window !== 'undefined' && window.location.hash) {
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    } catch {
+      // Ignore history restrictions in sandboxed frames
+    }
   }
   return 0;
 }
@@ -667,7 +668,10 @@ function PortfolioShell() {
 
       <BootPreloader
         done={preloaderDone}
-        onComplete={() => setPreloaderDone(true)}
+        onComplete={() => {
+          seekGlobalProgress(0, { immediate: true, syncHash: true });
+          setPreloaderDone(true);
+        }}
         onPreloadReady={handlePreloadReady}
         onAssetsPreloaded={() => setStagesReadyToMount(true)}
       />
